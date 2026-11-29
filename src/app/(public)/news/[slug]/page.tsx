@@ -5,6 +5,7 @@ import { collectMediaIds } from "@/features/media/media-references";
 import { listPublicMediaItemsByIds } from "@/server/media/repository";
 import { attachResolvedMedia } from "@/server/media/resolve-references";
 import { Suspense } from "react";
+import { PublicPageLoading } from "@/components/public/public-page-loading";
 import { publicMetadata, privatePageMetadata } from "@/server/metadata/public-metadata";
 import type { Metadata } from "next";
 export const instant = false;
@@ -14,7 +15,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   if (!post) return privatePageMetadata;
   return publicMetadata({ path: `/news/${encodeURIComponent(post.slug)}`, title: post.title, description: post.excerpt, imageUrl: post.coverImageUrl, article: true });
 }
-export default async function NewsPage({
+async function NewsContent({
   params,
 }: {
   params: Promise<{ slug: string }>;
@@ -31,4 +32,10 @@ export default async function NewsPage({
     <PublicRelatedNews post={post}/>
   </Suspense> : null;
   return <PublicNewsArticle slug={slug} initialPost={attachResolvedMedia(post, media)} relatedNews={relatedNews} categoryLabel={categoryLabel} />;
+}
+
+export default function NewsPage({ params }: { params: Promise<{ slug: string }> }) {
+  return <Suspense fallback={<PublicPageLoading label="กำลังโหลดข่าว" />}>
+    <NewsContent params={params} />
+  </Suspense>;
 }

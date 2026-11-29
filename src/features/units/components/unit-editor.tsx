@@ -1012,7 +1012,7 @@ export function UnitEditor({ unitId }: { unitId: string | null }) {
           onConfirm={() => persist(confirmAction === "publish")}
         />
       ) : null}
-      {confirmUnpublish ? <ConfirmDialog title="ยกเลิกเผยแพร่กลุ่มงาน?" description={`“${unit.name}” จะไม่แสดงบนเว็บไซต์ การแก้ไขที่ยังไม่ได้บันทึกในฟอร์มจะหายไป`} confirmLabel="ยกเลิกเผยแพร่" pending={unpublishPending} onClose={() => setConfirmUnpublish(false)} onConfirm={() => { void unpublish(); }}/> : null}
+      {confirmUnpublish ? <ConfirmDialog title="ยกเลิกเผยแพร่กลุ่มงาน?" description={`“${unit.name}” จะไม่แสดงบนเว็บไซต์ การแก้ไขที่ยังไม่ได้บันทึกในฟอร์มจะหายไป`} confirmLabel="ยกเลิกเผยแพร่" variant="default" pending={unpublishPending} onClose={() => setConfirmUnpublish(false)} onConfirm={() => { void unpublish(); }}/> : null}
       {pendingLeaveHref ? <ConfirmDialog
         title="ออกจากหน้าหน่วยงานโดยไม่บันทึก?"
         description="การเปลี่ยนแปลงที่ยังไม่ได้บันทึกจะหายไป หากต้องการเก็บงานไว้ ให้ยกเลิกแล้วกดบันทึกร่างก่อนออกจากหน้า"
@@ -1093,36 +1093,16 @@ function UnitSaveConfirmDialog({
 }) {
   const publish = action === "publish";
   return (
-    <div className="builder-modal-layer">
-      <button
-        className="builder-modal-backdrop"
-        aria-label="ปิดหน้าต่างยืนยัน"
-        onClick={onClose}
-      />
-      <div className="confirm-dialog" role="dialog" aria-modal="true">
-        <header>
-          <strong>
-            {publish ? "ยืนยันการเผยแพร่กลุ่มงาน" : "ยืนยันการบันทึกร่าง"}
-          </strong>
-          <button type="button" aria-label="ปิด" onClick={onClose}>
-            <X size={18} />
-          </button>
-        </header>
-        <p>
-          {publish
-            ? `ต้องการเผยแพร่ “${name}” ให้แสดงบนเว็บไซต์ใช่หรือไม่`
-            : `ต้องการบันทึกข้อมูล “${name}” เป็นฉบับร่างใช่หรือไม่`}
-        </p>
-        <footer>
-          <button type="button" onClick={onClose}>
-            ยกเลิก
-          </button>
-          <button type="button" className="primary-button" onClick={onConfirm}>
-            {publish ? "ยืนยันเผยแพร่" : "ยืนยันบันทึก"}
-          </button>
-        </footer>
-      </div>
-    </div>
+    <ConfirmDialog
+      title={publish ? "เผยแพร่กลุ่มงาน?" : "บันทึกร่างกลุ่มงาน?"}
+      description={publish
+        ? `ต้องการเผยแพร่ “${name}” ให้แสดงบนเว็บไซต์ใช่หรือไม่`
+        : `ต้องการบันทึกข้อมูล “${name}” เป็นฉบับร่างใช่หรือไม่`}
+      confirmLabel={publish ? "เผยแพร่" : "บันทึก"}
+      variant="default"
+      onClose={onClose}
+      onConfirm={onConfirm}
+    />
   );
 }
 

@@ -20,7 +20,7 @@ import {
 import { createPortal } from "react-dom";
 import { listenForDropdownDismissal } from "@/components/ui/dropdown-scroll";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { PendingDraftStatus, StatusBadge } from "@/components/ui/status-badge";
+import { PendingDraftStatus, StatusBadge, TableStatus } from "@/components/ui/status-badge";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { AdminTableLoadingRows } from "@/components/admin/admin-content-loading";
 import { showGlobalToast } from "@/components/ui/global-toast";
@@ -465,7 +465,7 @@ export function UnitsManager() {
                         <code>/units/{unit.slug}</code>
                       </td>
                       <td>
-                        {statusFilter === "trash" ? <span className="unit-trash-status">อยู่ในถังขยะ</span> : <StatusBadge status={unit.status} />}
+                        {statusFilter === "trash" ? <TableStatus kind="trash">อยู่ในถังขยะ</TableStatus> : <StatusBadge status={unit.status} />}
                         {statusFilter !== "trash" && unit.hasUnpublishedChanges ? <PendingDraftStatus /> : null}
                       </td>
                       <td>
@@ -532,6 +532,7 @@ export function UnitsManager() {
           title="ยกเลิกการเผยแพร่หน่วยงาน?"
           description={`หน้า “${pendingUnit.name}” จะไม่แสดงบนเว็บไซต์ ข้อมูลร่างยังอยู่และเผยแพร่ใหม่ได้`}
           confirmLabel="ยกเลิกการเผยแพร่"
+          variant="default"
           pending={workingId === pendingUnit.id}
           onClose={() => {
             if (!workingId) setPendingUnit(null);
@@ -573,7 +574,8 @@ export function UnitsManager() {
           <div className="cms-confirm-dialog news-purge-dialog" role="alertdialog" aria-modal="true" aria-labelledby="unit-purge-title" aria-describedby="unit-purge-description">
             <div className="cms-confirm-dialog-icon" aria-hidden="true"><Trash2 size={30} /></div>
             <h2 id="unit-purge-title">ลบกลุ่มงานถาวร?</h2>
-            <p id="unit-purge-description">กลุ่มงาน “{pendingPurgeUnit.name}” จะถูกลบออกจากระบบและกู้คืนไม่ได้</p>
+            <div className="cms-confirm-dialog-item" title={pendingPurgeUnit.name}>รายการ: {pendingPurgeUnit.name}</div>
+            <p id="unit-purge-description">กลุ่มงานจะถูกลบออกจากระบบและกู้คืนไม่ได้</p>
             <label htmlFor="unit-purge-confirm">พิมพ์รหัส <strong className="news-purge-code">{confirmationCode}</strong> เพื่อยืนยัน</label>
             <input id="unit-purge-confirm" autoFocus value={confirmationText} onChange={(event) => setConfirmationText(event.target.value.toUpperCase())} autoComplete="off" autoCapitalize="characters" maxLength={6} />
             <div className="cms-confirm-dialog-actions">

@@ -1,4 +1,5 @@
-import { CircleCheck, FilePenLine } from "lucide-react";
+import { CircleCheck, CircleOff, Clock3, Eye, EyeOff, FilePenLine, LockKeyhole, ShieldAlert, Trash2 } from "lucide-react";
+import type { ReactNode } from "react";
 
 export type StatusBadgeStatus = "draft" | "scheduled" | "published" | "unpublished" | "archived" | "active" | "inactive";
 const statusMap: Record<StatusBadgeStatus, { label: string; className: string }> = {
@@ -8,9 +9,15 @@ const statusMap: Record<StatusBadgeStatus, { label: string; className: string }>
 };
 export function StatusBadge({ status, size = "small" }: { status: StatusBadgeStatus; size?: "small" | "large" }) {
   const value = statusMap[status];
-  if (status === "published") return <span className="status-text-published"><CircleCheck size={14} aria-hidden="true" />{value.label}</span>;
-  if (status === "draft") return <span className="status-text-draft"><FilePenLine size={14} aria-hidden="true" />{value.label}</span>;
-  return <span className={`status-pill ${value.className} ${size}`}>{value.label}</span>;
+  const icons = { draft: FilePenLine, scheduled: Clock3, published: CircleCheck, unpublished: EyeOff, archived: LockKeyhole, active: CircleCheck, inactive: CircleOff };
+  const Icon = icons[status];
+  return <span className={`status-text status-text-${value.className} ${size}`}><Icon size={14} aria-hidden="true" />{value.label}</span>;
+}
+
+export function TableStatus({ kind, children }: { kind: "active" | "inactive" | "visible" | "hidden" | "trash" | "locked" | "restricted"; children: ReactNode }) {
+  const icons = { active: CircleCheck, inactive: CircleOff, visible: Eye, hidden: EyeOff, trash: Trash2, locked: LockKeyhole, restricted: ShieldAlert };
+  const Icon = icons[kind];
+  return <span className={`status-text status-text-${kind}`}><Icon size={14} aria-hidden="true" />{children}</span>;
 }
 
 export function PendingDraftStatus() {

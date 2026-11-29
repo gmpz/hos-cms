@@ -63,7 +63,7 @@ export function PagesManager() {
   const [openMenu, setOpenMenu] = useState<string | null>(null);
   const [editing, setEditing] = useState<DemoPageSummary | null>(null);
   const [pendingAction, setPendingAction] = useState<{
-    action: "delete" | "restore" | "purge";
+    action: "unpublish" | "delete" | "restore" | "purge";
     page: DemoPageSummary;
   } | null>(null);
   const [actionPending, setActionPending] = useState(false);
@@ -142,7 +142,8 @@ export function PagesManager() {
   }
   function unpublish(id: string) {
     const page = pages.find((item) => item.id === id);
-    if (page) void act(page, "unpublish");
+    if (page) setPendingAction({ action: "unpublish", page });
+    setOpenMenu(null);
   }
   function saveMetadata(next: DemoPageSummary) {
     void act(next, "metadata", { name: next.name, path: next.path });
@@ -473,27 +474,34 @@ export function PagesManager() {
       {pendingAction ? (
         <ConfirmDialog
           title={
-            pendingAction.action === "restore"
-              ? `กู้คืนหน้า “${pendingAction.page.name}”?`
+            pendingAction.action === "unpublish"
+              ? "ยกเลิกเผยแพร่หน้าเว็บไซต์?"
+              : pendingAction.action === "restore"
+              ? "กู้คืนหน้าเว็บไซต์?"
               : pendingAction.action === "purge"
-                ? `ลบหน้า “${pendingAction.page.name}” ถาวร?`
-                : `ย้ายหน้า “${pendingAction.page.name}” ไปถังขยะ?`
+                ? "ลบหน้าเว็บไซต์ถาวร?"
+                : "ย้ายหน้าเว็บไซต์ไปถังขยะ?"
           }
+          itemName={pendingAction.page.name}
           description={
-            pendingAction.action === "restore"
+            pendingAction.action === "unpublish"
+              ? "หน้านี้จะไม่แสดงบนเว็บไซต์ และสามารถแก้ไขหรือเผยแพร่ใหม่ได้"
+              : pendingAction.action === "restore"
               ? "หน้าจะกลับสู่รายการเป็นฉบับร่าง และยังไม่แสดงบนเว็บไซต์จนกว่าจะเผยแพร่ใหม่"
               : pendingAction.action === "purge"
                 ? "หน้าและสิทธิ์การเข้าถึงที่เกี่ยวข้องจะถูกลบออกจากฐานข้อมูล และไม่สามารถกู้คืนได้"
                 : "หน้าจะถูกซ่อนจากรายการจัดการและเว็บไซต์ และสามารถกู้คืนภายหลังได้"
           }
           confirmLabel={
-            pendingAction.action === "restore"
+            pendingAction.action === "unpublish"
+              ? "ยกเลิกเผยแพร่"
+              : pendingAction.action === "restore"
               ? "กู้คืนหน้า"
               : pendingAction.action === "purge"
                 ? "ลบถาวร"
                 : "ย้ายไปถังขยะ"
           }
-          variant={pendingAction.action === "restore" ? "default" : "danger"}
+          variant={pendingAction.action === "restore" || pendingAction.action === "unpublish" ? "default" : "danger"}
           pending={actionPending}
           onClose={() => setPendingAction(null)}
           onConfirm={() => {

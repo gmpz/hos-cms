@@ -18,6 +18,7 @@ import {
   X,
 } from "lucide-react";
 import { NativeSelect } from "@/components/ui/native-select";
+import { TableStatus } from "@/components/ui/status-badge";
 import { listenForDropdownDismissal } from "@/components/ui/dropdown-scroll";
 import { showGlobalToast } from "@/components/ui/global-toast";
 import { useEffect, useRef, useState } from "react";
@@ -432,7 +433,7 @@ export function NavigationManager() {
                 <strong role="cell">{navigation.home.label}</strong>
                 <span role="cell">หน้าแรก</span>
                 <span role="cell">
-                  <span className="category-manager-status active">แสดง</span>
+                  <TableStatus kind="visible">แสดง</TableStatus>
                 </span>
                 <span className="navigation-home-lock" role="cell">
                   เมนูหลัก · ล็อก
@@ -518,11 +519,7 @@ export function NavigationManager() {
                           : targetLabel(item.target)}
                       </span>
                       <span role="cell">
-                        <span
-                          className={`category-manager-status${item.visible ? " active" : ""}`}
-                        >
-                          {item.visible ? "แสดง" : "ซ่อน"}
-                        </span>
+                        <TableStatus kind={item.visible ? "visible" : "hidden"}>{item.visible ? "แสดง" : "ซ่อน"}</TableStatus>
                       </span>
                       <div className="navigation-table-actions" role="cell">
                         <IconButton
@@ -641,11 +638,7 @@ export function NavigationManager() {
                               {targetLabel(child.target)}
                             </span>
                             <span role="cell">
-                              <span
-                                className={`category-manager-status${child.visible ? " active" : ""}`}
-                              >
-                                {child.visible ? "แสดง" : "ซ่อน"}
-                              </span>
+                              <TableStatus kind={child.visible ? "visible" : "hidden"}>{child.visible ? "แสดง" : "ซ่อน"}</TableStatus>
                             </span>
                             <div
                               className="navigation-table-actions"

@@ -10,8 +10,9 @@ function confirmationCode() {
   return Array.from(bytes, (byte) => characters[byte % characters.length]).join("");
 }
 
-export function AnnouncementPurgeDialog({ title, description, pending, onClose, onConfirm }: {
+export function AnnouncementPurgeDialog({ title, itemName, description, pending, onClose, onConfirm }: {
   title: string;
+  itemName: string;
   description: string;
   pending: boolean;
   onClose: () => void;
@@ -24,6 +25,7 @@ export function AnnouncementPurgeDialog({ title, description, pending, onClose, 
     <div className="cms-confirm-dialog news-purge-dialog" role="alertdialog" aria-modal="true" aria-labelledby="announcement-purge-title" aria-describedby="announcement-purge-description">
       <div className="cms-confirm-dialog-icon" aria-hidden="true"><Trash2 size={30}/></div>
       <h2 id="announcement-purge-title">{title}</h2>
+      <div className="cms-confirm-dialog-item" title={itemName}>รายการ: {itemName}</div>
       <p id="announcement-purge-description">{description}</p>
       <label htmlFor="announcement-purge-confirm">พิมพ์รหัส <strong className="news-purge-code">{code}</strong> เพื่อยืนยัน</label>
       <input id="announcement-purge-confirm" autoFocus value={typed} onChange={(event) => setTyped(event.target.value.toUpperCase())} autoComplete="off" autoCapitalize="characters" maxLength={6}/>

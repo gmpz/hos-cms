@@ -25,7 +25,7 @@ import Link from "next/link";
 import { createPortal } from "react-dom";
 import { listenForDropdownDismissal } from "@/components/ui/dropdown-scroll";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { StatusBadge } from "@/components/ui/status-badge";
+import { StatusBadge, TableStatus } from "@/components/ui/status-badge";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { AdminTableLoadingRows } from "@/components/admin/admin-content-loading";
 import { AdminTablePagination } from "@/components/admin/admin-table-pagination";
@@ -411,7 +411,7 @@ export function DocumentsManager() {
                 <td>{document.owner}</td>
                 <td>{document.fiscalYear}</td>
                 <td>
-                  {showTrash ? <span className="news-deleted-status">อยู่ในถังขยะ</span> : <StatusBadge status={document.status} />}
+                  {showTrash ? <TableStatus kind="trash">อยู่ในถังขยะ</TableStatus> : <StatusBadge status={document.status} />}
                 </td>
                 <td><span className="document-access-counts"><span>เปิด {document.openCount.toLocaleString("th-TH")}</span><span>ดาวน์โหลด {document.downloadCount.toLocaleString("th-TH")}</span></span></td>
                 <td>
@@ -450,13 +450,15 @@ export function DocumentsManager() {
         <div className="cms-confirm-dialog news-purge-dialog" role="alertdialog" aria-modal="true" aria-labelledby="document-purge-title" aria-describedby="document-purge-description">
           <div className="cms-confirm-dialog-icon" aria-hidden="true"><Trash2 size={30} /></div>
           <h2 id="document-purge-title">ลบเอกสารถาวร?</h2>
-          <p id="document-purge-description">เอกสาร “{pendingAction.document.title}” จะกู้คืนไม่ได้ แต่ไฟล์ยังอยู่ในคลังสื่อ</p>
+          <div className="cms-confirm-dialog-item" title={pendingAction.document.title}>รายการ: {pendingAction.document.title}</div>
+          <p id="document-purge-description">เอกสารจะกู้คืนไม่ได้ แต่ไฟล์ยังอยู่ในคลังสื่อ</p>
           <label htmlFor="document-purge-confirm">พิมพ์รหัส <strong className="news-purge-code">{confirmationCode}</strong> เพื่อยืนยัน</label>
           <input id="document-purge-confirm" autoFocus value={confirmationText} onChange={(event) => setConfirmationText(event.target.value.toUpperCase())} autoComplete="off" autoCapitalize="characters" maxLength={6} />
           <div className="cms-confirm-dialog-actions"><button type="button" onClick={() => setPendingAction(null)}>ยกเลิก</button><button type="button" className="cms-confirm-dialog-danger" disabled={workingId !== null || !confirmationCode || confirmationText.trim() !== confirmationCode} onClick={() => { void runAction(pendingAction.document, "purge"); }}>ลบถาวร</button></div>
         </div>
       </div> : pendingAction ? <ConfirmDialog
-        title={pendingAction.action === "restore" ? `กู้คืนเอกสาร “${pendingAction.document.title}”?` : pendingAction.action === "delete" ? `ลบเอกสาร “${pendingAction.document.title}”?` : `ยกเลิกเผยแพร่ “${pendingAction.document.title}”?`}
+        title={pendingAction.action === "restore" ? "กู้คืนเอกสาร?" : pendingAction.action === "delete" ? "ลบเอกสาร?" : "ยกเลิกเผยแพร่เอกสาร?"}
+        itemName={pendingAction.document.title}
         description={pendingAction.action === "restore" ? "เอกสารจะกลับสู่รายการเป็นฉบับร่าง และยังไม่แสดงบนเว็บไซต์" : pendingAction.action === "delete" ? "เอกสารจะถูกย้ายไปถังขยะและสามารถกู้คืนได้ ไฟล์ยังอยู่ในคลังสื่อ" : "เอกสารจะไม่แสดงบนเว็บไซต์ และสามารถแก้ไขหรือเผยแพร่ใหม่ได้"}
         confirmLabel={pendingAction.action === "restore" ? "กู้คืนเอกสาร" : pendingAction.action === "delete" ? "ลบเอกสาร" : "ยกเลิกเผยแพร่"}
         variant={pendingAction.action === "delete" ? "danger" : "default"}

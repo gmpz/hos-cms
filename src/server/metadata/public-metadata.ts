@@ -4,7 +4,7 @@ import { headers } from "next/headers";
 import type { DemoPage } from "@/features/pages/demo/model";
 
 const siteName = "โรงพยาบาลคลองหลวง";
-const defaultDescription = "เว็บไซต์ประชาชนและข้อมูลบริการของโรงพยาบาลคลองหลวง";
+const defaultDescription = "ข่าวสาร กิจกรรม และข้อมูลบริการจากโรงพยาบาลคลองหลวง";
 
 async function publicOrigin(): Promise<string> {
   const configured = process.env.SITE_URL?.trim();
@@ -26,26 +26,28 @@ export async function publicMetadata({ path, title, description, imageUrl, artic
 }): Promise<Metadata> {
   const origin = await publicOrigin();
   const url = new URL(path, origin).toString();
-  const image = new URL(imageUrl || "/hospital-logo.png", origin).toString();
+  const uploadedFile = imageUrl?.startsWith("/uploads/") ? imageUrl.slice("/uploads/".length) : null;
+  const imagePath = uploadedFile
+    ? `/api/og-image?source=${encodeURIComponent(decodeURIComponent(uploadedFile))}`
+    : "/api/og-image?source=logo";
+  const image = new URL(imagePath, origin).toString();
   const summary = description?.replace(/\s+/g, " ").trim().slice(0, 240) || defaultDescription;
   const fullTitle = title === siteName ? siteName : `${title} | ${siteName}`;
   return {
     title: fullTitle,
     description: summary,
     alternates: { canonical: url },
-    openGraph: { type: article ? "article" : "website", locale: "th_TH", siteName, url, title: fullTitle, description: summary, images: [{ url: image, alt: title }] },
+    openGraph: { type: article ? "article" : "website", locale: "th_TH", siteName, url, title: fullTitle, description: summary, images: [{ url: image, width: 1200, height: 630, alt: title }] },
     twitter: { card: "summary_large_image", title: fullTitle, description: summary, images: [image] },
   };
 }
 
 export function pagePreview(page: DemoPage): { title: string; description: string | null; imageId: string | null } {
   const header = page.header.mode === "custom" ? page.header : null;
-  const banner = page.blocks.find((block) => block.visibility === "visible" && (block.type === "hero" || block.type === "bannerSlider"));
-  const firstSlide = banner?.type === "bannerSlider" ? banner.config.slides[0] : null;
   return {
     title: header?.title.trim() || page.title,
-    description: header?.description.trim() || (banner?.type === "hero" ? banner.config.description : firstSlide?.description) || null,
-    imageId: header?.imageId || (banner?.type === "hero" ? banner.config.imageId : firstSlide?.imageId) || null,
+    description: header?.description.trim() || null,
+    imageId: header?.imageId || null,
   };
 }
 

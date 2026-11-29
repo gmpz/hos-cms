@@ -58,6 +58,16 @@ function subscribe(listener: () => void) {
 function getNotices() { return notices; }
 function getServerNotices() { return emptyNotices; }
 
+function ToastDescriptionText({ text }: { text: string }) {
+  const quotedName = text.match(/“([^”]+)”/);
+  if (!quotedName || quotedName.index === undefined) return text;
+  return <>
+    {text.slice(0, quotedName.index)}
+    <span className="shadcn-toast-name" title={quotedName[1]}>“{quotedName[1]}”</span>
+    {text.slice(quotedName.index + quotedName[0].length)}
+  </>;
+}
+
 export function GlobalToastHost() {
   const active = useSyncExternalStore(subscribe, getNotices, getServerNotices);
   return (
@@ -65,7 +75,7 @@ export function GlobalToastHost() {
       {active.map((notice) => (
         <Toast.Root key={notice.id} className="shadcn-toast" data-variant={notice.variant} open onOpenChange={(open) => { if (!open) dismiss(notice.id); }}>
           <span className="shadcn-toast-icon" aria-hidden="true">{notice.variant === "error" ? <AlertCircle size={18} /> : <CheckCircle2 size={18} />}</span>
-          <div className="shadcn-toast-content"><Toast.Title>{notice.title}</Toast.Title><Toast.Description>{notice.description}</Toast.Description></div>
+          <div className="shadcn-toast-content"><Toast.Title title={notice.title}>{notice.title}</Toast.Title><Toast.Description><ToastDescriptionText text={notice.description}/></Toast.Description></div>
           <Toast.Close className="shadcn-toast-close" aria-label="ปิดการแจ้งเตือน"><X size={15} /></Toast.Close>
         </Toast.Root>
       ))}

@@ -18,7 +18,7 @@ import {
 import { AdminTableLoadingRows } from "@/components/admin/admin-content-loading";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { showGlobalToast } from "@/components/ui/global-toast";
-import { PendingDraftStatus, StatusBadge } from "@/components/ui/status-badge";
+import { PendingDraftStatus, StatusBadge, TableStatus } from "@/components/ui/status-badge";
 import type { AnnouncementDto } from "@/features/announcements/types";
 import { announcementPlainText } from "@/features/announcements/announcement-content";
 import { AnnouncementPurgeDialog } from "./announcement-purge-dialog";
@@ -179,7 +179,7 @@ export function AnnouncementsManager() {
                       {new Date(filter === "trash" ? item.deletedAt ?? item.updatedAt : item.updatedAt).toLocaleDateString("th-TH")}
                     </td>
                     <td>
-                      {filter === "trash" ? <span className="news-deleted-status">อยู่ในถังขยะ</span> : <><StatusBadge
+                      {filter === "trash" ? <TableStatus kind="trash">อยู่ในถังขยะ</TableStatus> : <><StatusBadge
                         status={
                           item.status === "PUBLISHED" ? "published" : item.status === "UNPUBLISHED" ? "unpublished" : "draft"
                         }
@@ -238,7 +238,7 @@ export function AnnouncementsManager() {
           <AdminTablePagination page={safePage} pageCount={totalPages} pageSize={pageSize} total={total} label="เปลี่ยนหน้ารายการประกาศ" onPageChange={setCurrentPage} onPageSizeChange={(size) => { setPageSize(size); setCurrentPage(1); }}/>
         ) : null}
       </section>
-      {confirm?.action === "purge" ? <AnnouncementPurgeDialog key={confirm.item.id} title="ลบประกาศถาวร?" description={`รายการ “${confirm.item.title}” จะกู้คืนไม่ได้ แต่รูปภาพยังอยู่ในคลังสื่อ`} pending={pending} onClose={() => { if (!requestInFlight.current) setConfirm(null); }} onConfirm={() => void act()}/> : confirm ? (
+      {confirm?.action === "purge" ? <AnnouncementPurgeDialog key={confirm.item.id} title="ลบประกาศถาวร?" itemName={confirm.item.title} description="ประกาศจะกู้คืนไม่ได้ แต่รูปภาพยังอยู่ในคลังสื่อ" pending={pending} onClose={() => { if (!requestInFlight.current) setConfirm(null); }} onConfirm={() => void act()}/> : confirm ? (
         <ConfirmDialog
           title={
             confirm.action === "delete"

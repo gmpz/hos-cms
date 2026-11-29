@@ -5,6 +5,7 @@ import { showGlobalToast } from "@/components/ui/global-toast";
 import { ChevronDown, ChevronUp, CircleCheck, CircleOff, LoaderCircle, Pencil, Plus, Search, Tags, Trash2, X } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { TableStatus } from "@/components/ui/status-badge";
 import { AdminListLoadingRows } from "@/components/admin/admin-content-loading";
 import { categoriesChangedEvent, readCategories, refreshCategories, setCategories as updateCategoryCache } from "../demo/storage";
 import type { CategoryScope, DemoCategory } from "../types";
@@ -141,7 +142,7 @@ export function CategoryManager({ initialScope }: { initialScope: CategoryScope 
             <div role="cell" className="category-arrow-order"><span>{index + 1}</span><div><button type="button" disabled={pending || searching || index === 0} title={searching ? "ล้างคำค้นหาก่อนจัดลำดับ" : "เลื่อนขึ้น"} aria-label={`เลื่อน ${item.name} ขึ้น`} onClick={() => void move(item, "up")}><ChevronUp size={14}/></button><button type="button" disabled={pending || searching || index === categories.length - 1} title={searching ? "ล้างคำค้นหาก่อนจัดลำดับ" : "เลื่อนลง"} aria-label={`เลื่อน ${item.name} ลง`} onClick={() => void move(item, "down")}><ChevronDown size={14}/></button></div></div>
             <div role="cell" className="category-manager-name"><strong>{item.name}</strong></div>
             <div role="cell" className="category-manager-count">{usageLoaded ? usage[item.id] ?? 0 : "—"} รายการ</div>
-            <div role="cell"><span className={`category-manager-status${item.active ? " active" : ""}`}>{item.active ? "ใช้งาน" : "ปิดใช้งาน"}</span></div>
+            <div role="cell"><TableStatus kind={item.active ? "active" : "inactive"}>{item.active ? "ใช้งาน" : "ปิดใช้งาน"}</TableStatus></div>
             <div role="cell" className="category-manager-actions category-icon-actions"><button type="button" title="เปลี่ยนชื่อ" aria-label={`เปลี่ยนชื่อ ${item.name}`} onClick={() => { setDialogError(""); setEditing(item); }}><Pencil size={15}/></button><button type="button" className={item.active ? "category-disable" : "category-enable"} title={item.active ? "ปิดใช้งาน" : "เปิดใช้งาน"} aria-label={`${item.active ? "ปิด" : "เปิด"}ใช้งาน ${item.name}`} onClick={() => setToggling(item)}>{item.active ? <CircleOff size={16}/> : <CircleCheck size={16}/>}</button><button type="button" className="category-manager-delete" onClick={() => setDeleteId(item.id)} disabled={!usageLoaded || (usage[item.id] ?? 0) > 0 || pending} title={!usageLoaded ? "รอข้อมูลการใช้งานหมวดหมู่" : (usage[item.id] ?? 0) > 0 ? "ย้ายเนื้อหาออกจากหมวดหมู่นี้ก่อนลบ" : "ลบหมวดหมู่"} aria-label={`ลบหมวดหมู่ ${item.name}`}><Trash2 size={16}/></button></div>
           </div>;
         })}{!loading && !filtered.length ? <p className="category-manager-empty">{searching ? "ไม่พบหมวดหมู่ที่ตรงกับคำค้นหา" : "ยังไม่มีหมวดหมู่"}</p> : null}</div>

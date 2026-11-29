@@ -192,7 +192,7 @@ export async function listPosts(includeDrafts: boolean): Promise<DemoPost[]> {
   await connection();
   const posts = await prisma.post.findMany({
     where: { deletedAt: null, ...(includeDrafts ? {} : { status: PostStatus.PUBLISHED, publishedSnapshot: { not: Prisma.DbNull } }) },
-    orderBy: [{ publishedAt: "desc" }, { updatedAt: "desc" }],
+    orderBy: includeDrafts ? [{ createdAt: "desc" }, { id: "asc" }] : [{ publishedAt: "desc" }, { updatedAt: "desc" }],
   });
   const result = posts.map((post) => toPostDto(post, !includeDrafts));
   return includeDrafts ? result : withCoverUrls(result);
@@ -207,7 +207,7 @@ async function withCoverUrls(posts: DemoPost[]): Promise<DemoPost[]> {
 export async function listDeletedPosts(): Promise<DemoPost[]> {
   const posts = await prisma.post.findMany({
     where: { deletedAt: { not: null } },
-    orderBy: { deletedAt: "desc" },
+    orderBy: [{ createdAt: "desc" }, { id: "asc" }],
   });
   return posts.map((post) => toPostDto(post));
 }
@@ -374,7 +374,7 @@ export async function listPostPage(query: PostPageQuery) {
   const rows = await prisma.post.findMany({
     where,
     select: { ...postListSelect, publishedSnapshot: Boolean(query.publicView) },
-    orderBy: trash ? [{ deletedAt: "desc" }, { id: "asc" }] : query.publicView ? [{ publishedAt: "desc" }, { id: "asc" }] : [{ publishedAt: "desc" }, { updatedAt: "desc" }, { id: "asc" }],
+    orderBy: query.publicView ? [{ publishedAt: "desc" }, { id: "asc" }] : [{ createdAt: "desc" }, { id: "asc" }],
     skip: (page - 1) * query.pageSize,
     take: query.pageSize,
   });
@@ -392,6 +392,8 @@ export async function listPostPage(query: PostPageQuery) {
 }
 
 export async function getPublishedPostBySlug(slug: string): Promise<DemoPost | null> {
+  // The DTO computes the seven-day "new" badge from the current time.
+  await connection();
   const post = await prisma.post.findFirst({
     where: { slug, status: PostStatus.PUBLISHED, deletedAt: null, publishedSnapshot: { not: Prisma.DbNull } },
   });

@@ -8,7 +8,7 @@ import Link from "next/link";
 import { createPortal } from "react-dom";
 import { listenForDropdownDismissal } from "@/components/ui/dropdown-scroll";
 import { useEffect, useRef, useState } from "react";
-import { PendingDraftStatus, StatusBadge } from "@/components/ui/status-badge";
+import { PendingDraftStatus, StatusBadge, TableStatus } from "@/components/ui/status-badge";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { AdminTableLoadingRows } from "@/components/admin/admin-content-loading";
 import { AdminTablePagination } from "@/components/admin/admin-table-pagination";
@@ -267,7 +267,7 @@ export function NewsManager() {
                 <td>{categoryName(categories, post.categoryId)}</td>
                 <td>{post.owner}</td>
                 <td>
-                  {showTrash ? <span className="news-deleted-status">อยู่ในถังขยะ</span> : <><StatusBadge status={post.status} />{post.hasUnpublishedChanges ? <PendingDraftStatus /> : null}</>}
+                  {showTrash ? <TableStatus kind="trash">อยู่ในถังขยะ</TableStatus> : <><StatusBadge status={post.status} />{post.hasUnpublishedChanges ? <PendingDraftStatus /> : null}</>}
                 </td>
                 <td>
                   <small>{showTrash ? post.deletedAt ?? "—" : post.publishedAt ?? "—"}</small>
@@ -313,13 +313,15 @@ export function NewsManager() {
         <div className="cms-confirm-dialog news-purge-dialog" role="alertdialog" aria-modal="true" aria-labelledby="news-purge-title" aria-describedby="news-purge-description">
           <div className="cms-confirm-dialog-icon" aria-hidden="true"><Trash2 size={30} /></div>
           <h2 id="news-purge-title">ลบข่าวถาวร?</h2>
-          <p id="news-purge-description">ข่าว “{pendingAction.post.title}” จะกู้คืนไม่ได้ แต่ภาพและไฟล์ยังอยู่ในคลังสื่อ</p>
+          <div className="cms-confirm-dialog-item" title={pendingAction.post.title}>รายการ: {pendingAction.post.title}</div>
+          <p id="news-purge-description">ข่าวจะกู้คืนไม่ได้ แต่ภาพและไฟล์ยังอยู่ในคลังสื่อ</p>
           <label htmlFor="news-purge-confirm">พิมพ์รหัส <strong className="news-purge-code">{confirmationCode}</strong> เพื่อยืนยัน</label>
           <input id="news-purge-confirm" autoFocus value={confirmationText} onChange={(event) => setConfirmationText(event.target.value.toUpperCase())} autoComplete="off" autoCapitalize="characters" maxLength={6} />
           <div className="cms-confirm-dialog-actions"><button type="button" onClick={() => setPendingAction(null)}>ยกเลิก</button><button type="button" className="cms-confirm-dialog-danger" disabled={workingId !== null || !confirmationCode || confirmationText.trim() !== confirmationCode} onClick={() => { void runAction(pendingAction.post, "purge"); }}>ลบถาวร</button></div>
         </div>
       </div> : pendingAction ? <ConfirmDialog
-        title={pendingAction.action === "delete" ? `ลบข่าว “${pendingAction.post.title}”?` : pendingAction.action === "restore" ? `กู้คืนข่าว “${pendingAction.post.title}”?` : `ยกเลิกเผยแพร่ “${pendingAction.post.title}”?`}
+        title={pendingAction.action === "delete" ? "ลบข่าว?" : pendingAction.action === "restore" ? "กู้คืนข่าว?" : "ยกเลิกเผยแพร่ข่าว?"}
+        itemName={pendingAction.post.title}
         description={pendingAction.action === "delete" ? "ข่าวจะถูกย้ายไปถังขยะและสามารถกู้คืนได้" : pendingAction.action === "restore" ? "ข่าวจะกลับสู่รายการเป็นฉบับร่าง โดยยังไม่แสดงบนหน้าเว็บไซต์" : "ข่าวจะไม่แสดงบนหน้า public และยังแก้ไขหรือเผยแพร่ใหม่ได้"}
         confirmLabel={pendingAction.action === "delete" ? "ลบข่าว" : pendingAction.action === "restore" ? "กู้คืนข่าว" : "ยกเลิกเผยแพร่"}
         variant={pendingAction.action === "delete" ? "danger" : "default"}
