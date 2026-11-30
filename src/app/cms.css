@@ -394,12 +394,7 @@
   overflow-wrap: anywhere;
 }
 .shadcn-toast-name {
-  display: inline-block;
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  vertical-align: bottom;
+  overflow-wrap: anywhere;
 }
 .shadcn-toast [data-radix-toast-close] {
   position: static;
@@ -5671,6 +5666,10 @@ select:not([multiple]):not([size]) {
     vertical-align: middle;
   }
 
+  .admin-shell select.admin-page-size-dropdown option::checkmark {
+    transform: translateY(3px);
+  }
+
   select:not([multiple]):not([size]) option:hover,
   select:not([multiple]):not([size]) option:focus-visible,
   .drawer-inline-select-options > button:hover,
@@ -6064,12 +6063,13 @@ select:not([multiple]),
 @media(max-width:720px){.public-shell .public-unit>.unit-hero{width:calc(100% + 20px);min-height:240px;margin:-10px -10px 0;padding:38px 0}.public-shell .unit-hero h1{font-size:clamp(28px,7vw,38px)}.public-shell .unit-hero .unit-hero-summary{font-size:15px}}
 @container unit-page (max-width:900px){.public-shell .public-unit>.unit-hero{min-height:240px;padding:38px 0}.public-shell .unit-hero h1{font-size:clamp(28px,5vw,38px)}.public-shell .unit-hero .unit-hero-summary{font-size:15px}}
 /* Match unit document rows to the compact list rows on the public documents page. */
-.public-shell .unit-documents-section .unit-section-heading>div>p{font-size:14px}
+.public-shell .unit-documents-section .unit-section-heading>div>p{font-size:16px}
 .public-shell .unit-documents-section .unit-section-heading>a{font-size:14px;color:color-mix(in srgb,var(--primary) 55%,var(--muted-foreground))}
 .public-shell .unit-documents-section .unit-section-heading>a:hover{color:var(--primary)}
-.public-shell .unit-news-section .unit-section-heading>div>p{font-size:14px}
+.public-shell .unit-news-section .unit-section-heading>div>p{font-size:16px}
 .public-shell .unit-news-section .unit-section-heading>a{font-size:14px;color:color-mix(in srgb,var(--primary) 55%,var(--muted-foreground))}
 .public-shell .unit-news-section .unit-section-heading>a:hover{color:var(--primary)}
+@media(max-width:768px){.public-shell :is(.unit-news-section,.unit-documents-section) .unit-section-heading>div>p{font-size:14px}}
 .public-shell :is(.unit-news-section,.unit-documents-section) .unit-section-heading{align-items:flex-start;flex-wrap:wrap;gap:8px 16px}
 .public-shell :is(.unit-news-section,.unit-documents-section) .unit-section-heading>div{flex:1 1 260px;min-width:min(100%,260px)}
 .public-shell :is(.unit-news-section,.unit-documents-section) .unit-section-heading>a{flex:0 0 auto;white-space:nowrap}
@@ -6666,6 +6666,7 @@ select:not([multiple]),
   height:auto;
   max-height:none;
   overflow:visible;
+  padding:14px 20px 24px;
   transition:width .2s ease,margin .2s ease;
 }
 .builder-page.edit-mode .builder-block-preview.inline-rich-text .tiptap-toolbar {

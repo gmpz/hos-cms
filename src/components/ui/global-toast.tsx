@@ -61,9 +61,12 @@ function getServerNotices() { return emptyNotices; }
 function ToastDescriptionText({ text }: { text: string }) {
   const quotedName = text.match(/“([^”]+)”/);
   if (!quotedName || quotedName.index === undefined) return text;
+  const name = quotedName[1];
+  const nameCharacters = Array.from(name);
+  const visibleName = nameCharacters.slice(0, 35).join("");
   return <>
     {text.slice(0, quotedName.index)}
-    <span className="shadcn-toast-name" title={quotedName[1]}>“{quotedName[1]}”</span>
+    <span className="shadcn-toast-name" title={name}>“{visibleName}{nameCharacters.length > 35 ? "…" : ""}”</span>
     {text.slice(quotedName.index + quotedName[0].length)}
   </>;
 }

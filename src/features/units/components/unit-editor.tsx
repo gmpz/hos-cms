@@ -824,7 +824,7 @@ export function UnitEditor({ unitId }: { unitId: string | null }) {
                                   />
                                 </EditorField>
                                 <div className="unit-person-contact-fields">
-                                  <EditorField label="โทรศัพท์" dirty={changed(person.phone, savedPerson?.phone)}>
+                                  <EditorField label="โทรศัพท์" dirty={changed(person.phone, savedPerson?.phone) || changed(person.phoneExtension, savedPerson?.phoneExtension)}>
                                     <input
                                       value={person.phone}
                                       inputMode="numeric"
@@ -844,7 +844,7 @@ export function UnitEditor({ unitId }: { unitId: string | null }) {
                                       }
                                     />
                                   </EditorField>
-                                  <EditorField label="ต่อ (ถ้ามี)" dirty={changed(person.phoneExtension, savedPerson?.phoneExtension)}>
+                                  <EditorField label="ต่อ (ถ้ามี)">
                                     <input
                                       value={person.phoneExtension}
                                       inputMode="numeric"

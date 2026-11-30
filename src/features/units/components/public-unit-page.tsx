@@ -6,6 +6,7 @@ import {
   CalendarDays,
   Download,
   FileText,
+  LayoutGrid,
   Clock3,
   Mail,
   MapPin,
@@ -203,20 +204,24 @@ function UnitPublicSection({
           <h2>{unitSectionLabels[section]}</h2>
           <p>รวมบริการ ระบบ และช่องทางสำคัญที่เกี่ยวข้องกับกลุ่มงาน</p>
         </header>
-        <div className="service-groups-grid columns-3 unit-service-groups-grid">
-          {unit.services.length ? (
-            unit.services.map((group) => {
+        {unit.services.length ? (
+          <div className="service-groups-grid columns-3 unit-service-groups-grid">
+            {unit.services.map((group) => {
               return <article className={`service-group-card accent-${group.accent}`} key={group.id}>
                 <div className="service-group-title"><span><NavigationIcon name={unitServiceIconName(group.icon)} size={23}/></span><h3>{group.title}</h3></div>
                 <div className="service-group-links">
                   {group.items.map((item) => <a href={resolveTarget(item.target)} target={item.openInNewTab ? "_blank" : undefined} rel={item.openInNewTab ? "noopener noreferrer" : undefined} key={item.id}><span><ArrowRight aria-hidden="true"/></span>{item.label}</a>)}
                 </div>
               </article>;
-            })
-          ) : (
-            <p>ยังไม่มีเมนูบริการที่เกี่ยวข้อง</p>
-          )}
-        </div>
+            })}
+          </div>
+        ) : (
+          <div className="unit-empty-state">
+            <LayoutGrid size={27} aria-hidden="true" />
+            <strong>ไม่พบระบบและบริการ</strong>
+            <p>กลุ่มงานนี้ยังไม่มีระบบหรือบริการที่แสดง</p>
+          </div>
+        )}
       </section>
     );
   if (section === "personnel")

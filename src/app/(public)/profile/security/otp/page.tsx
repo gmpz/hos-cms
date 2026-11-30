@@ -20,7 +20,8 @@ export default async function SecurityPage({ searchParams }: { searchParams: Pro
   const mayContinueSetup = !enabled && await hasTotpSetupAccess(user.id);
   const secret = mayContinueSetup ? await pendingTotpSecret(user.id) : null;
   const expired = (await searchParams).error === "reauth-expired";
-  const uri = secret ? `otpauth://totp/${encodeURIComponent("Hospital CMS")}?secret=${secret}&issuer=${encodeURIComponent("Hospital CMS")}&algorithm=SHA1&digits=6&period=30` : null;
+  const issuer = "hos-cms";
+  const uri = secret ? `otpauth://totp/${encodeURIComponent(issuer)}:${encodeURIComponent(user.username)}?secret=${secret}&issuer=${encodeURIComponent(issuer)}&algorithm=SHA1&digits=6&period=30` : null;
   const qrDataUrl = uri ? `data:image/svg+xml;base64,${Buffer.from(await QRCode.toString(uri, { type: "svg", errorCorrectionLevel: "M", margin: 1, width: 224, color: { dark: "#183a34", light: "#ffffff" } })).toString("base64")}` : null;
 
   return <main className="otp-settings-page">
@@ -40,7 +41,7 @@ export default async function SecurityPage({ searchParams }: { searchParams: Pro
         {enabled ? <EnabledTotpSettings initialBlockedUntil={blockedUntil} /> : secret ? <div className="otp-settings-content otp-enrollment-content">
           <div className="otp-enrollment-heading"><span className="otp-step-number">1</span><div><h3>เพิ่มบัญชีในแอป Authenticator</h3><p>เปิด Google Authenticator แล้วสแกน QR code</p></div></div>
           <div className="otp-enrollment-grid">
-            {qrDataUrl && <div className="otp-qr-panel"><Image unoptimized src={qrDataUrl} width={224} height={224} alt="QR code สำหรับเพิ่มบัญชี Hospital CMS ในแอป Authenticator" /><span>สแกนด้วยแอป Authenticator</span></div>}
+            {qrDataUrl && <div className="otp-qr-panel"><Image unoptimized src={qrDataUrl} width={224} height={224} alt={`QR code สำหรับเพิ่มบัญชี hos-cms: ${user.username} ในแอป Authenticator`} /><span>สแกนด้วยแอป Authenticator</span></div>}
             <div className="otp-enrollment-manual"><h4>สแกนไม่ได้?</h4><p>เลือกเพิ่มบัญชีด้วยคีย์ตั้งค่า แล้วกรอกข้อมูลด้านล่าง</p><div className="otp-secret-box"><div className="otp-secret-box-head"><span>คีย์ตั้งค่า</span><CopySetupKeyButton secret={secret} /></div><code>{secret}</code></div></div>
           </div>
           <div className="otp-enrollment-verify"><div className="otp-enrollment-heading"><span className="otp-step-number">2</span><div><h3>ยืนยันรหัส 6 หลัก</h3><p>กรอกรหัสที่แอปแสดงเพื่อเปิดใช้งาน OTP</p></div></div><ConfirmTotpForm initialBlockedUntil={blockedUntil} /></div>

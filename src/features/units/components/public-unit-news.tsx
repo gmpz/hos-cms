@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, Newspaper } from "lucide-react";
 import { ContentDataSkeleton } from "@/features/pages/blocks/renderers/content-data-skeleton";
 import { listPublicPostBlockPage } from "@/server/posts/repository";
 import { UnitNewsCarousel } from "./unit-news-carousel";
@@ -39,6 +39,7 @@ export async function PublicUnitNews({ unitId }: { unitId: string }) {
   ) : (
     <div className="unit-post-grid">
       <div className="unit-empty-state">
+        <Newspaper size={27} aria-hidden="true" />
         <strong>ไม่พบข่าวและผลงาน</strong>
         <p>กลุ่มงานนี้ยังไม่มีข่าวหรือผลงานที่เผยแพร่</p>
       </div>

@@ -267,7 +267,7 @@ export function DocumentsContentBlock({
         </div>
         <Link className="tabbed-documents-view-all-top" href="/documents">ดูเอกสารทั้งหมด <ArrowRight size={15} aria-hidden /></Link>
       </header>
-      {config.tabs.length > 1 ? (
+      {config.tabs.length > 0 ? (
         <div className={`document-tabs-shell${tabScroll.overflow ? " has-overflow" : ""}${tabScroll.left ? " can-scroll-left" : ""}${tabScroll.right ? " can-scroll-right" : ""}`}>
           {tabScroll.overflow ? (
             <div className="block-tabs-controls" aria-label="เลื่อนแท็บเอกสาร">
@@ -387,18 +387,17 @@ export function DocumentsContentBlock({
             {retryNotice}
           </div>
         )
+      ) : items.length ? (
+        <div className="unit-document-list document-block-list" role="tabpanel">
+          {items.map((document) => <PublicDocumentRow key={document.id} document={document}/>)}
+          {pagination}
+          {retryNotice}
+        </div>
       ) : (
-      <div className="unit-document-list document-block-list" role="tabpanel">
-        {items.length ? (
-          items.map((document) => <PublicDocumentRow key={document.id} document={document}/>)
-        ) : (
-          <div className="document-block-empty">
-            <p>{isLoading ? "กำลังโหลดเอกสาร" : "ยังไม่มีเอกสารเผยแพร่ในแท็บนี้"}</p>
-          </div>
-        )}
-        {pagination}
-        {retryNotice}
-      </div>
+        <div className="document-block-empty" role="tabpanel">
+          <p>ยังไม่มีเอกสารเผยแพร่ในแท็บนี้</p>
+          {retryNotice}
+        </div>
       )}
       <div className="tabbed-news-view-all tabbed-documents-view-all-bottom">
         <Link href="/documents">ดูเอกสารทั้งหมด <ArrowRight size={15} aria-hidden /></Link>
