@@ -267,9 +267,11 @@ export function NewsEditor({ postId }: { postId: string | null }) {
   const [loadingPost, setLoadingPost] = useState(Boolean(postId));
   const [loadError, setLoadError] = useState("");
   const [saving, setSaving] = useState(false);
-  const hasChanges = JSON.stringify(post) !== savedSnapshot;
+  const initialPost = JSON.parse(savedSnapshot) as DemoPost;
+  const defaultCategoryId = readCategories("posts").find((category) => category.active)?.id ?? "";
+  const hasChanges = JSON.stringify(post) !== savedSnapshot && !(post.id === "new-post" && !initialPost.categoryId && post.categoryId === defaultCategoryId && JSON.stringify({ ...post, categoryId: "" }) === savedSnapshot);
   const hasSavedDraft = post.id !== "new-post" && (post.status === "draft" || Boolean(post.hasUnpublishedChanges));
-  const shouldWarnOnLeave = ready && !loadingPost && !loadError && (hasChanges || post.id === "new-post");
+  const shouldWarnOnLeave = ready && !loadingPost && !loadError && !saving && hasChanges;
   useEffect(() => {
     if (!shouldWarnOnLeave) return;
     const beforeUnload = (event: BeforeUnloadEvent) => {
@@ -356,13 +358,19 @@ export function NewsEditor({ postId }: { postId: string | null }) {
   );
   const settingsBlock = blocks.find((block) => block.id === settingsBlockId);
   const savedPost = JSON.parse(savedSnapshot) as DemoPost;
+  const metadata = (item: Pick<DemoPost, "categoryId" | "unitId" | "coverMediaId" | "coverFit" | "coverFocus" | "coverZoom">) => ({ categoryId: item.categoryId, unitId: item.unitId, coverMediaId: item.coverMediaId, coverFit: item.coverFit, coverFocus: item.coverFocus, coverZoom: item.coverZoom });
+  const savedMeta = metadata(savedPost);
+  if (post.id === "new-post" && !savedMeta.categoryId) savedMeta.categoryId = defaultCategoryId;
+  const titleStatus = post.title !== savedPost.title ? "ยังไม่บันทึก" : post.id === "new-post" ? null : post.status === "draft" ? "บันทึกร่างแล้ว" : post.publishedDetails && post.title !== post.publishedDetails.title ? "ร่างที่ยังไม่เผยแพร่" : null;
+  const metaStatus = JSON.stringify(metadata(post)) !== JSON.stringify(savedMeta) ? "ยังไม่บันทึก" : post.id === "new-post" ? null : post.status === "draft" ? "บันทึกร่างแล้ว" : post.publishedDetails && JSON.stringify(metadata(post)) !== JSON.stringify(metadata(post.publishedDetails)) ? "ร่างที่ยังไม่เผยแพร่" : null;
   const draftLabels = new Map<string, string>();
   const publishedBlocks = post.publishedBlocks ?? [];
   const savedBlocks = savedPost.blocks ?? [];
   for (const [index, block] of blocks.entries()) {
     const publishedIndex = publishedBlocks.findIndex((item) => item.id === block.id);
     const savedBlock = savedBlocks.find((item) => item.id === block.id);
-    if (post.status === "draft" || publishedIndex < 0) draftLabels.set(block.id, savedBlock && JSON.stringify(savedBlock) === JSON.stringify(block) ? "บันทึกร่างแล้ว" : "ยังไม่บันทึก");
+    if (post.id === "new-post") draftLabels.set(block.id, "ยังไม่บันทึก");
+    else if (post.status === "draft" || publishedIndex < 0) draftLabels.set(block.id, savedBlock && JSON.stringify(savedBlock) === JSON.stringify(block) ? "บันทึกร่างแล้ว" : "ยังไม่บันทึก");
     else if (publishedIndex !== index || JSON.stringify(publishedBlocks[publishedIndex]) !== JSON.stringify(block))
       draftLabels.set(block.id, savedBlock && JSON.stringify(savedBlock) === JSON.stringify(block) ? "ร่างที่ยังไม่เผยแพร่" : "ยังไม่บันทึก");
   }
@@ -438,6 +446,10 @@ export function NewsEditor({ postId }: { postId: string | null }) {
   }
   async function persist(publish: boolean) {
     if (saving) return;
+    if (!post.title.trim()) {
+      setToast({ id: createId(), title: "บันทึกไม่สำเร็จ", description: "กรุณากรอกชื่อข่าว", variant: "error" });
+      return;
+    }
     if (!readCategories("posts").some((item) => item.id === post.categoryId && item.active)) {
       setMetaOpen(true);
       setToast({ id: createId(), title: "บันทึกไม่สำเร็จ", description: "กรุณาเพิ่มและเลือกหมวดหมู่ข่าวก่อน", variant: "error" });
@@ -449,7 +461,7 @@ export function NewsEditor({ postId }: { postId: string | null }) {
     const next: DemoPost = {
       ...post,
       id,
-      title: post.title || "ข่าวใหม่",
+      title: post.title,
       excerpt: "",
       slug: post.slug,
       showCoverInContent: false,
@@ -532,18 +544,21 @@ export function NewsEditor({ postId }: { postId: string | null }) {
       ) : null}
       <section className="news-meta-card">
         <label className="news-title-input">
-          <span>ชื่อข่าว</span>
+          <span>ชื่อข่าว <em className="admin-required-mark" aria-hidden="true">*</em>{titleStatus ? <span className="news-field-draft-label"><FilePenLine size={13}/>{titleStatus}</span> : null}</span>
           <input
             value={post.title}
+            maxLength={300}
             onChange={(event) => patch({ title: event.target.value })}
             placeholder="ระบุชื่อข่าวหรือผลงาน"
           />
         </label>
-        <button type="button" className="news-meta-trigger" onClick={() => setMetaOpen(true)}>
-          <Settings2 size={17} aria-hidden="true" />
-          <strong>ข้อมูลข่าว</strong>
-          <span>{category || "ยังไม่เลือกหมวดหมู่"} · {ownerName} · {cover ? "มีรูปปกการ์ด" : "ยังไม่มีรูปปก"}</span>
-        </button>
+        <div className="news-meta-field">
+          <div className="news-meta-label">ข้อมูลข่าว{metaStatus ? <span className="news-field-draft-label"><FilePenLine size={13}/>{metaStatus}</span> : null}</div>
+          <button type="button" className="news-meta-trigger" aria-label="แก้ไขข้อมูลข่าว" onClick={() => setMetaOpen(true)}>
+            <Settings2 size={17} aria-hidden="true" />
+            <span>{category || "ยังไม่เลือกหมวดหมู่"} · {ownerName} · {cover ? "มีรูปปกการ์ด" : "ยังไม่มีรูปปก"}</span>
+          </button>
+        </div>
       </section>
       <section className="article-builder article-builder-full">
         <main>

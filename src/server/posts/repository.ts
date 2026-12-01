@@ -70,23 +70,30 @@ function formPayload(value: unknown): NewsFormPayload {
     throw new PostInputError("ข้อมูลแบบฟอร์มข่าวไม่ถูกต้อง");
   const validNode = (node: unknown, depth = 0): boolean => {
     if (!isRecord(node) || depth > 12 || typeof node.type !== "string") return false;
-    if (!new Set(["doc", "paragraph", "bulletList", "orderedList", "listItem", "text", "hardBreak", "image"]).has(node.type)) return false;
+    if (!new Set(["doc", "paragraph", "heading", "bulletList", "orderedList", "listItem", "taskList", "taskItem", "text", "hardBreak", "horizontalRule", "blockquote", "codeBlock", "table", "tableRow", "tableCell", "tableHeader", "image"]).has(node.type)) return false;
     if (node.type === "text" && (typeof node.text !== "string" || node.text.length > 10000)) return false;
+    if (node.attrs !== undefined && !isRecord(node.attrs)) return false;
+    if (node.type === "heading" && (!isRecord(node.attrs) || ![1, 2, 3, 4, 5, 6].includes(Number(node.attrs.level)))) return false;
+    if (node.type === "paragraph" && node.attrs?.indent != null && (!Number.isInteger(node.attrs.indent) || Number(node.attrs.indent) < 0 || Number(node.attrs.indent) > 3)) return false;
+    if (["paragraph", "heading"].includes(node.type) && node.attrs?.textAlign != null && !["left", "center", "right", "justify"].includes(String(node.attrs.textAlign))) return false;
     if (node.type === "image" && (!isRecord(node.attrs) || typeof node.attrs.src !== "string" || node.attrs.src.length > 2048 ||
-      !(/^(\/uploads\/|https:\/\/)/i.test(node.attrs.src)) ||
-      (node.attrs.alt !== undefined && (typeof node.attrs.alt !== "string" || node.attrs.alt.length > 300)))) return false;
+      !(/^(\/uploads\/|https?:\/\/)/i.test(node.attrs.src)) ||
+      (node.attrs.alt != null && (typeof node.attrs.alt !== "string" || node.attrs.alt.length > 300)))) return false;
     if (node.marks !== undefined) {
       if (!Array.isArray(node.marks)) return false;
       for (const mark of node.marks) {
         if (!isRecord(mark)) return false;
-        if (mark.type === "bold") continue;
+        if (["bold", "italic", "underline", "strike", "code"].includes(String(mark.type))) continue;
+        if (mark.type === "highlight" && (!isRecord(mark.attrs) || mark.attrs.color == null || typeof mark.attrs.color === "string")) continue;
         if (mark.type !== "link" || !isRecord(mark.attrs) || typeof mark.attrs.href !== "string" ||
-          !(/^(https?:\/\/|mailto:|tel:|\/)(?!\/)/i.test(mark.attrs.href) || /^#media:[\w-]{1,191}$/.test(mark.attrs.href))) return false;
+          !(/^(https?:\/\/|mailto:|tel:|\/)(?!\/)/i.test(mark.attrs.href) || /^#[\w-]{1,191}$/.test(mark.attrs.href) || /^#media:[\w-]{1,191}$/.test(mark.attrs.href))) return false;
       }
     }
     return node.content === undefined || (Array.isArray(node.content) && node.content.every((child) => validNode(child, depth + 1)));
   };
-  if (value.content.type !== "doc" || !validNode(value.content) || !formExcerpt(value.content as NewsFormPayload["content"]))
+  if (value.content.type !== "doc" || !validNode(value.content))
+    throw new PostInputError("รูปแบบเนื้อหาข่าวไม่ถูกต้อง");
+  if (!formExcerpt(value.content as NewsFormPayload["content"]))
     throw new PostInputError("กรุณากรอกเนื้อหาข่าว");
   const validMedia = (item: unknown, key: "alt" | "label") => isRecord(item) && typeof item.mediaId === "string" && item.mediaId.length > 0 && item.mediaId.length <= 191 && typeof item[key] === "string" && item[key].length <= 300;
   if (!value.images.every((item) => validMedia(item, "alt")) || !value.files.every((item) => validMedia(item, "label")) ||

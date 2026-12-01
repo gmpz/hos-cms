@@ -120,6 +120,9 @@ export function RichTextEditor({ value, onChange, compact = false, announcementS
     editorProps: { attributes: { class: "tiptap-content", "aria-label": "เนื้อหา Rich Text" } },
     onUpdate: ({ editor: currentEditor }) => onChange(currentEditor.getJSON()),
   });
+  useEffect(() => {
+    if (editor && JSON.stringify(editor.getJSON()) !== JSON.stringify(value)) editor.commands.setContent(value, { emitUpdate: false });
+  }, [editor, value]);
   if (!editor) return <RichTextLoading/>;
 
   function openLinkEditor() {
@@ -225,7 +228,7 @@ export function RichTextEditor({ value, onChange, compact = false, announcementS
   ) : null;
 
   return <div className={`tiptap-editor tiptap-simple-editor${compact ? " is-compact" : ""}${announcementStyle ? " is-announcement-style" : ""}${newsForm ? " is-news-form" : ""}`}>
-    <MenuBar editor={editor} linkOpen={linkOpen} onOpenLink={openLinkEditor} onOpenImage={() => setImagePickerOpen(true)} compact={compact} announcementStyle={announcementStyle} newsForm={newsForm} />
+    <MenuBar editor={editor} linkOpen={linkOpen} onOpenLink={openLinkEditor} onOpenImage={() => setImagePickerOpen(true)} compact={compact} announcementStyle={announcementStyle} />
     <EditorContent editor={editor} className="tiptap-edit-area" />
     {linkModal}
     {mediaPickerOpen && modalRoot ? createPortal(
@@ -265,20 +268,21 @@ export function RichTextEditor({ value, onChange, compact = false, announcementS
 
 function menuBarStateSelector({ editor }: EditorStateSnapshot<Editor>) {
   const paragraph = editor.isActive("paragraph");
+  const hasExtension = (name: string) => editor.extensionManager.extensions.some((extension) => extension.name === name);
   return {
     isBold: editor.isActive("bold"),
     canBold: editor.can().chain().toggleBold().run(),
     isItalic: editor.isActive("italic"),
-    canItalic: editor.can().chain().toggleItalic().run(),
+    canItalic: hasExtension("italic") && editor.can().chain().toggleItalic().run(),
     isUnderline: editor.isActive("underline"),
-    canUnderline: editor.can().chain().toggleUnderline().run(),
+    canUnderline: hasExtension("underline") && editor.can().chain().toggleUnderline().run(),
     isStrike: editor.isActive("strike"),
-    canStrike: editor.can().chain().toggleStrike().run(),
+    canStrike: hasExtension("strike") && editor.can().chain().toggleStrike().run(),
     isCode: editor.isActive("code"),
-    canCode: editor.can().chain().toggleCode().run(),
+    canCode: hasExtension("code") && editor.can().chain().toggleCode().run(),
     isHighlight: editor.isActive("highlight"),
     highlightColor: typeof editor.getAttributes("highlight").color === "string" ? editor.getAttributes("highlight").color as string : null,
-    canHighlight: editor.can().chain().toggleHighlight().run(),
+    canHighlight: hasExtension("highlight") && editor.can().chain().toggleHighlight().run(),
     canClearMarks: editor.can().chain().unsetAllMarks().run(),
     canClearNodes: editor.can().chain().clearNodes().run(),
     headingLevel: editor.isActive("heading") ? Number(editor.getAttributes("heading").level) : null,
@@ -286,17 +290,17 @@ function menuBarStateSelector({ editor }: EditorStateSnapshot<Editor>) {
     isOrderedList: editor.isActive("orderedList"),
     isBlockquote: editor.isActive("blockquote"),
     isCodeBlock: editor.isActive("codeBlock"),
-    canAddColumnBefore: editor.can().addColumnBefore(),
-    canAddColumnAfter: editor.can().addColumnAfter(),
-    canDeleteColumn: editor.can().deleteColumn(),
-    canAddRowBefore: editor.can().addRowBefore(),
-    canAddRowAfter: editor.can().addRowAfter(),
-    canDeleteRow: editor.can().deleteRow(),
-    canDeleteTable: editor.can().deleteTable(),
-    canToggleHeaderRow: editor.can().toggleHeaderRow(),
-    canToggleHeaderColumn: editor.can().toggleHeaderColumn(),
-    canToggleHeaderCell: editor.can().toggleHeaderCell(),
-    canMergeOrSplit: editor.can().mergeOrSplit(),
+    canAddColumnBefore: hasExtension("table") && editor.can().addColumnBefore(),
+    canAddColumnAfter: hasExtension("table") && editor.can().addColumnAfter(),
+    canDeleteColumn: hasExtension("table") && editor.can().deleteColumn(),
+    canAddRowBefore: hasExtension("table") && editor.can().addRowBefore(),
+    canAddRowAfter: hasExtension("table") && editor.can().addRowAfter(),
+    canDeleteRow: hasExtension("table") && editor.can().deleteRow(),
+    canDeleteTable: hasExtension("table") && editor.can().deleteTable(),
+    canToggleHeaderRow: hasExtension("table") && editor.can().toggleHeaderRow(),
+    canToggleHeaderColumn: hasExtension("table") && editor.can().toggleHeaderColumn(),
+    canToggleHeaderCell: hasExtension("table") && editor.can().toggleHeaderCell(),
+    canMergeOrSplit: hasExtension("table") && editor.can().mergeOrSplit(),
     isLink: editor.isActive("link"),
     textAlign: (["center", "right", "justify"].find((align) => editor.isActive({ textAlign: align })) ?? "left") as "left" | "center" | "right" | "justify",
     paragraph,
@@ -306,7 +310,7 @@ function menuBarStateSelector({ editor }: EditorStateSnapshot<Editor>) {
   };
 }
 
-function MenuBar({ editor, linkOpen, onOpenLink, onOpenImage, compact = false, announcementStyle = false, newsForm = false }: { editor: Editor; linkOpen: boolean; onOpenLink: () => void; onOpenImage: () => void; compact?: boolean; announcementStyle?: boolean; newsForm?: boolean }) {
+function MenuBar({ editor, linkOpen, onOpenLink, onOpenImage, compact = false, announcementStyle = false }: { editor: Editor; linkOpen: boolean; onOpenLink: () => void; onOpenImage: () => void; compact?: boolean; announcementStyle?: boolean }) {
   const state = useEditorState({ editor, selector: menuBarStateSelector });
   function insertTable() {
     editor.chain().focus().command(({ tr }) => {
@@ -338,18 +342,6 @@ function MenuBar({ editor, linkOpen, onOpenLink, onOpenImage, compact = false, a
       : state.textAlign === "justify"
         ? <AlignJustify />
         : <AlignLeft />;
-  if (newsForm) return <div className="tiptap-toolbar" role="toolbar" aria-label="เครื่องมือจัดรูปแบบเนื้อหาข่าว" tabIndex={0}>
-    <Tool label="ย้อนกลับ" disabled={!state.canUndo} onClick={() => editor.chain().focus().undo().run()}><Undo2 /></Tool>
-    <Tool label="ทำซ้ำ" disabled={!state.canRedo} onClick={() => editor.chain().focus().redo().run()}><Redo2 /></Tool>
-    <i aria-hidden="true" />
-    <Tool label="ตัวหนา" active={state.isBold} disabled={!state.canBold} onClick={() => editor.chain().focus().toggleBold().run()}><Bold /></Tool>
-    <Tool label="รายการหัวข้อย่อย" active={state.isBulletList} onClick={() => editor.chain().focus().toggleBulletList().run()}><List /></Tool>
-    <Tool label="รายการลำดับเลข" active={state.isOrderedList} onClick={() => editor.chain().focus().toggleOrderedList().run()}><ListOrdered /></Tool>
-    <i aria-hidden="true" />
-    <Tool label="เพิ่มหรือแก้ไขลิงก์" active={state.isLink || linkOpen} onClick={onOpenLink}><Link2 /></Tool>
-    <Tool label="นำลิงก์ออก" disabled={!state.isLink} onClick={() => editor.chain().focus().unsetLink().run()}><Unlink /></Tool>
-    <Tool label="แทรกรูปภาพจากคลังสื่อ" onClick={onOpenImage}><ImagePlus /></Tool>
-  </div>;
   if (announcementStyle) return <div className="tiptap-toolbar" role="toolbar" aria-label="จัดรูปแบบข้อความ" tabIndex={0}>
     <Tool label="ตัวหนา" active={state.isBold} disabled={!state.canBold} onClick={() => editor.chain().focus().toggleBold().run()}><Bold /></Tool>
     <Tool label="ตัวเอียง" active={state.isItalic} disabled={!state.canItalic} onClick={() => editor.chain().focus().toggleItalic().run()}><Italic /></Tool>
@@ -473,7 +465,7 @@ function ToolbarMenu({ label, icon, active = false, align = "left", hideChevron 
     const availableHeight = openAbove ? roomAbove : roomBelow;
     popover.style.maxHeight = `${Math.min(460, availableHeight)}px`;
     const compactToolbar = Boolean(details.closest(".tiptap-simple-editor.is-compact"));
-    if (compactToolbar || details.closest(".builder-block-preview.inline-rich-text, .article-block-preview.inline-rich-text") || window.matchMedia("(max-width: 900px)").matches) {
+    if (compactToolbar || details.closest(".builder-block-preview.inline-rich-text, .article-block-preview.inline-rich-text, .news-form-panel") || window.matchMedia("(max-width: 900px)").matches) {
       popover.style.position = "fixed";
       popover.style.right = "auto";
       popover.style.bottom = "auto";
@@ -494,7 +486,7 @@ function ToolbarMenu({ label, icon, active = false, align = "left", hideChevron 
   const syncTopLayer = useCallback((details: HTMLDetailsElement) => {
     const popover = details.querySelector<HTMLElement>(".tiptap-tool-menu-popover");
     if (!popover || typeof popover.showPopover !== "function") return;
-    const useTopLayer = details.open && window.matchMedia("(max-width: 900px)").matches;
+    const useTopLayer = details.open && (Boolean(details.closest(".news-form-panel")) || window.matchMedia("(max-width: 900px)").matches);
     if (useTopLayer) {
       popover.setAttribute("popover", "manual");
       if (!popover.matches(":popover-open")) popover.showPopover();

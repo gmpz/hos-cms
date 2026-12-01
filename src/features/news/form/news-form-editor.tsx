@@ -1,16 +1,18 @@
 "use client";
 import "./news-form.css";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { showGlobalToast } from "@/components/ui/global-toast";
+import { createId } from "@/utils/create-id";
 import { MediaPicker } from "@/features/media/components/media-picker";
 import { getDemoMediaItem, seedDemoMediaItems } from "@/features/media/demo/media-registry";
 import type { UploadedMediaItem } from "@/features/media/upload-media-file";
 import { CategorySelect } from "@/features/categories/components/category-select";
-import { categoryName, readCategories } from "@/features/categories/demo/storage";
+import { categoryName, readCategories, refreshCategories } from "@/features/categories/demo/storage";
 import { NativeSelect } from "@/components/ui/native-select";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { ArrowLeft, CalendarDays, ChevronDown, Eye, FilePenLine, FilePlus2, Monitor, RefreshCw, RotateCcw, Save, Send, Settings2, Smartphone, Tablet, Trash2, X } from "lucide-react";
+import { ArrowLeft, CalendarDays, Eye, FilePenLine, FilePlus2, Monitor, RefreshCw, RotateCcw, Save, Send, Settings2, Smartphone, Tablet, Trash2, X } from "lucide-react";
 import { PublishDropdown } from "@/components/admin/publish-dropdown";
 import { DocumentFileIcon } from "@/features/media/components/document-file-icon";
 import { refreshUnits } from "@/features/units/demo/storage";
@@ -19,7 +21,7 @@ import type { DemoPost } from "@/features/pages/demo/data";
 import { actOnPost, savePost } from "../demo/storage";
 import { BlockRenderer } from "@/features/pages/blocks/renderers/block-renderer";
 import { AdminContentLoading } from "@/components/admin/admin-content-loading";
-import { formBlocks } from "./template";
+import { formBlocks, formExcerpt } from "./template";
 import { NewsCoverEditor } from "../components/news-cover-editor";
 import { emptyNewsForm, type NewsFormPayload } from "./template";
 import { NewsFormRichText } from "./news-form-rich-text";
@@ -49,8 +51,11 @@ export function NewsFormEditor({ postId }: { postId: string | null }) {
   const [confirmPublish, setConfirmPublish] = useState(false);
   const [confirmUnpublish, setConfirmUnpublish] = useState(false);
   const [confirmDiscardDraft, setConfirmDiscardDraft] = useState(false);
+  const [pendingLeaveHref, setPendingLeaveHref] = useState<string | null>(null);
+  const allowLeaveRef = useRef(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [categoryError, setCategoryError] = useState("");
   const [loading, setLoading] = useState(Boolean(postId));
   const [previewMode, setPreviewMode] = useState<"desktop" | "tablet" | "mobile" | null>(null);
   useEffect(() => {
@@ -60,6 +65,15 @@ export function NewsFormEditor({ postId }: { postId: string | null }) {
     return () => document.removeEventListener("keydown", closeOnEscape);
   }, [previewMode]);
   useEffect(() => { void refreshUnits(true).then(setUnits).catch(() => undefined); }, []);
+  useEffect(() => {
+    if (postId) return;
+    let active = true;
+    void refreshCategories("posts").then((categories) => {
+      const category = categories.find((item) => item.active && (item.name === "ข่าวประชาสัมพันธ์" || item.name === "ประชาสัมพันธ์"));
+      if (active && category) setCategoryId((current) => current || category.id);
+    }).catch(() => undefined);
+    return () => { active = false; };
+  }, [postId]);
   useEffect(() => {
     if (!postId) return;
     let active = true;
@@ -79,38 +93,69 @@ export function NewsFormEditor({ postId }: { postId: string | null }) {
   }, [postId]);
   async function persist(publish: boolean) {
     if (busy) return;
-    if (!categoryId) { setMetaOpen(true); setError("กรุณาเลือกหมวดหมู่ข่าว"); return; }
-    setError(""); setBusy(true);
+    if (!title.trim()) { showGlobalToast({ id: createId(), title: "บันทึกไม่สำเร็จ", description: "กรุณากรอกชื่อข่าว", variant: "error" }); return; }
+    if (!categoryId) { setMetaOpen(true); setCategoryError("กรุณาเลือกหมวดหมู่ข่าว"); return; }
+    setCategoryError("");
+    setBusy(true);
     try {
       const saved = await savePost({
         ...(post ?? { id: "new-post", slug: "", status: "draft", publishedAt: null, updatedAt: "", owner: "โรงพยาบาล", excerpt: "", blocks: [], showCoverInContent: false }),
         editorMode: "form", formPayload: form, title, categoryId, unitId, coverMediaId, coverFit, coverFocus, coverZoom,
       } as DemoPost, publish);
       setPost(saved);
-      if (!postId) router.replace(`/admin/posts/${saved.id}/edit`);
-      setError(publish ? "เผยแพร่ข่าวแล้ว" : "บันทึกร่างแล้ว");
-    } catch (cause) { setError(cause instanceof Error ? cause.message : "บันทึกไม่สำเร็จ"); }
+      if (!postId) { allowLeaveRef.current = true; router.replace(`/admin/posts/${saved.id}/edit`); }
+      showGlobalToast({ id: createId(), title: publish ? "เผยแพร่ข่าวแล้ว" : "บันทึกร่างข่าวแล้ว", description: publish ? `“${saved.title}” แสดงบนเว็บไซต์เรียบร้อยแล้ว` : `บันทึก “${saved.title}” เป็นฉบับร่างแล้ว`, variant: "success" });
+    } catch (cause) { showGlobalToast({ id: createId(), title: publish ? "เผยแพร่ไม่สำเร็จ" : "บันทึกไม่สำเร็จ", description: cause instanceof Error ? cause.message : "กรุณาลองใหม่อีกครั้ง", variant: "error" }); }
     finally { setBusy(false); }
   }
   async function postAction(action: "unpublish" | "discardDraft") {
     if (!post || busy) return;
-    setBusy(true); setError("");
+    setBusy(true);
     try {
       const updated = await actOnPost(post, action);
       if (updated) {
         setPost(updated); setTitle(updated.title); setCategoryId(updated.categoryId); setUnitId(updated.unitId);
         setCoverMediaId(updated.coverMediaId); setCoverFit(updated.coverFit); setCoverFocus(updated.coverFocus); setCoverZoom(updated.coverZoom);
         setForm(updated.formPayload as NewsFormPayload);
+        showGlobalToast({ id: createId(), title: action === "unpublish" ? "ยกเลิกเผยแพร่แล้ว" : "ทิ้งร่างแล้ว", description: action === "unpublish" ? "ข่าวนี้ไม่แสดงบนเว็บไซต์แล้ว" : "คืนค่าเป็นฉบับที่เผยแพร่อยู่แล้ว", variant: "success" });
       }
-    } catch (cause) { setError(cause instanceof Error ? cause.message : "ดำเนินการไม่สำเร็จ"); }
+    } catch (cause) { showGlobalToast({ id: createId(), title: "ดำเนินการไม่สำเร็จ", description: cause instanceof Error ? cause.message : "กรุณาลองใหม่อีกครั้ง", variant: "error" }); }
     finally { setBusy(false); }
   }
+  const initialCategoryId = readCategories("posts").find((item) => item.active && (item.name === "ข่าวประชาสัมพันธ์" || item.name === "ประชาสัมพันธ์"))?.id ?? "";
+  const newFormChanged = Boolean(title || formExcerpt(form.content) || coverMediaId || unitId || coverFit !== "cover" || coverZoom !== 100 || coverFocus.x !== 50 || coverFocus.y !== 50 || JSON.stringify({ ...form, content: null }) !== JSON.stringify({ ...emptyNewsForm(), content: null }) || categoryId && categoryId !== initialCategoryId);
+  const hasChanges = post ? JSON.stringify({ title, categoryId, unitId, coverMediaId, coverFit, coverFocus, coverZoom, form }) !== JSON.stringify({ title: post.title, categoryId: post.categoryId, unitId: post.unitId, coverMediaId: post.coverMediaId, coverFit: post.coverFit, coverFocus: post.coverFocus, coverZoom: post.coverZoom, form: post.formPayload }) : newFormChanged;
+  useEffect(() => {
+    if (loading || !hasChanges || busy) return;
+    const beforeUnload = (event: BeforeUnloadEvent) => {
+      if (allowLeaveRef.current) return;
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    const interceptLink = (event: MouseEvent) => {
+      if (allowLeaveRef.current || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      const anchor = target.closest("a[href]");
+      if (!(anchor instanceof HTMLAnchorElement) || anchor.hasAttribute("download") || (anchor.getAttribute("target") && anchor.getAttribute("target") !== "_self")) return;
+      const destination = new URL(anchor.href, window.location.href);
+      if (!["http:", "https:"].includes(destination.protocol) || destination.href === window.location.href) return;
+      event.preventDefault();
+      event.stopPropagation();
+      setPendingLeaveHref(destination.href);
+    };
+    window.addEventListener("beforeunload", beforeUnload);
+    document.addEventListener("click", interceptLink, true);
+    return () => {
+      window.removeEventListener("beforeunload", beforeUnload);
+      document.removeEventListener("click", interceptLink, true);
+    };
+  }, [hasChanges, busy, loading]);
   if (loading) return <AdminContentLoading label="กำลังโหลดข่าว..." />;
   if (postId && !post) return <main className="news-form-editor"><p role="alert">{error}</p></main>;
   const cover = getDemoMediaItem(coverMediaId);
   const category = categoryName(readCategories("posts"), categoryId);
   const ownerName = units.find((unit) => unit.id === unitId)?.name ?? "โรงพยาบาล";
-  const hasChanges = !post || JSON.stringify({ title, categoryId, unitId, coverMediaId, coverFit, coverFocus, coverZoom, form }) !== JSON.stringify({ title: post.title, categoryId: post.categoryId, unitId: post.unitId, coverMediaId: post.coverMediaId, coverFit: post.coverFit, coverFocus: post.coverFocus, coverZoom: post.coverZoom, form: post.formPayload });
   const hasSavedDraft = Boolean(post && (post.status === "draft" || post.hasUnpublishedChanges));
   const savedForm = post?.formPayload as NewsFormPayload | undefined;
   const currentBlocks = formBlocks(form);
@@ -122,6 +167,7 @@ export function NewsFormEditor({ postId }: { postId: string | null }) {
   }
   function blockStatus(id: string, currentFields: unknown, savedFields: unknown): string | null {
     if (JSON.stringify(currentFields) !== JSON.stringify(savedFields)) return "ยังไม่บันทึก";
+    if (!post) return null;
     const currentBlock = currentBlocks.find((block) => block.id === id);
     const publishedBlock = post?.publishedBlocks?.find((block) => block.id === id);
     if (!currentBlock) return publishedBlock ? "ร่างที่ยังไม่เผยแพร่" : null;
@@ -138,12 +184,12 @@ export function NewsFormEditor({ postId }: { postId: string | null }) {
     <header className="news-form-heading"><div><Link href="/admin/posts"><ArrowLeft size={16}/>ย้อนกลับ</Link><h1>{postId ? "แก้ไขข่าวแบบฟอร์ม" : "สร้างข่าว"}</h1><p>กรอกข้อมูลที่จำเป็น แล้วบันทึกหรือเผยแพร่ได้ทันที</p></div></header>
     {(hasChanges || hasSavedDraft) ? <section className="splash-draft-notice" aria-live="polite"><div><strong>{hasChanges ? "มีการแก้ไขที่ยังไม่ได้บันทึก" : post?.hasUnpublishedChanges ? "มีร่างที่บันทึกแล้ว ยังไม่ได้เผยแพร่" : "บันทึกร่างแล้ว ยังไม่ได้เผยแพร่"}</strong>{hasSavedDraft && post?.updatedAt ? <p>บันทึกล่าสุด {post.updatedAt} · {post.status === "published" ? "หน้าเว็บไซต์ยังแสดงฉบับเดิม" : "ข่าวนี้ยังไม่แสดงบนเว็บไซต์"}</p> : null}</div>{post?.status === "published" && post.hasUnpublishedChanges ? <button type="button" disabled={busy} onClick={() => setConfirmDiscardDraft(true)}><RotateCcw size={16}/>ยกเลิกร่างที่บันทึก</button> : null}</section> : null}
     <section className="news-meta-card">
-      <label className="news-title-input"><span>ชื่อข่าว <DraftBadge status={titleStatus}/></span><input value={title} maxLength={300} onChange={(event) => setTitle(event.target.value)} placeholder="ระบุชื่อข่าวหรือผลงาน" /></label>
-      <button type="button" className="news-meta-trigger" onClick={() => setMetaOpen(true)}><Settings2 size={17} aria-hidden="true"/><strong>ข้อมูลข่าว</strong><DraftBadge status={metaStatus}/><span>{category || "ยังไม่เลือกหมวดหมู่"} · {ownerName} · {cover ? "มีรูปปกการ์ด" : "ยังไม่มีรูปปก"}</span></button>
+      <label className="news-title-input"><span>ชื่อข่าว <em className="admin-required-mark" aria-hidden="true">*</em> <DraftBadge status={titleStatus}/></span><input value={title} maxLength={300} onChange={(event) => setTitle(event.target.value)} placeholder="ระบุชื่อข่าวหรือผลงาน" /></label>
+      <div className="news-form-meta-field"><div className="news-form-meta-label">ข้อมูลข่าว <DraftBadge status={metaStatus}/></div><button type="button" className="news-meta-trigger" aria-label="แก้ไขข้อมูลข่าว" onClick={() => setMetaOpen(true)}><Settings2 size={17} aria-hidden="true"/><span>{category || "ยังไม่เลือกหมวดหมู่"} · {ownerName} · {cover ? "มีรูปปกการ์ด" : "ยังไม่มีรูปปก"}</span></button></div>
     </section>
     <div className="news-form-panel">
       <label>เนื้อหาข่าว <em>*</em> <DraftBadge status={contentStatus}/></label><NewsFormRichText value={form.content} onChange={(content) => setForm((current) => ({ ...current, content }))}/>
-      <details className="news-form-options"><summary><Settings2 size={20} aria-hidden="true"/><span className="news-form-options-label"><strong>ตัวเลือกเพิ่มเติม</strong><small>วิดีโอ · PDF · ไฟล์แนบ</small></span><ChevronDown className="news-form-options-chevron" size={20} aria-hidden="true"/></summary>
+      <div className="news-form-options"><h2 className="news-form-options-heading">ตัวเลือกเพิ่มเติม</h2>
         <section className="news-form-video-fields"><h2>วิดีโอ <DraftBadge status={videoStatus}/></h2>
           <label>ลิงก์วิดีโอ<input value={form.videoUrl} onChange={(event) => setForm((current) => ({ ...current, videoUrl: event.target.value }))} placeholder="https://www.youtube.com/watch?v=…"/></label>
           <label>หัวข้อวิดีโอ<input value={form.videoTitle ?? ""} maxLength={160} onChange={(event) => setForm((current) => ({ ...current, videoTitle: event.target.value }))} placeholder="หัวข้อที่แสดงเหนือวิดีโอ"/></label>
@@ -168,9 +214,8 @@ export function NewsFormEditor({ postId }: { postId: string | null }) {
           </div>)}</div>
           <button type="button" className="news-form-add-file" onClick={() => { setReplaceFileIndex(null); setPicker("file"); }}><FilePlus2 size={18}/>เพิ่มไฟล์แนบ</button>
         </section>
-      </details>
+      </div>
     </div>
-    {error ? <p role="status" className="news-form-message">{error}</p> : null}
     <div className="news-editor-toolbar" role="toolbar" aria-label="เครื่องมือจัดการข่าว"><div className="news-editor-toolbar-tools"><button type="button" aria-label="ดูตัวอย่าง" onClick={() => setPreviewMode("desktop")}><Eye size={17}/><span className="news-toolbar-label">ดูตัวอย่าง</span></button></div><div className="news-editor-toolbar-actions"><button type="button" aria-label="บันทึก" disabled={busy || !hasChanges} onClick={() => setConfirmSave(true)}><Save size={16}/><span className="news-toolbar-label">บันทึก</span></button><div className="admin-publish-split"><button type="button" className="primary-button" aria-label="เผยแพร่" disabled={busy || (post?.status === "published" && !hasChanges && !post.hasUnpublishedChanges)} onClick={() => setConfirmPublish(true)}><Send size={15}/><span>เผยแพร่</span></button>{post?.status === "published" ? <PublishDropdown disabled={busy} onUnpublish={() => setConfirmUnpublish(true)}/> : null}</div></div></div>
     {metaOpen ? <div className="builder-modal-layer news-meta-modal-layer">
       <button type="button" className="builder-modal-backdrop" onClick={() => setMetaOpen(false)} aria-label="ปิดข้อมูลข่าว" />
@@ -178,7 +223,7 @@ export function NewsFormEditor({ postId }: { postId: string | null }) {
         <header><div><strong id="news-form-meta-title">ข้อมูลข่าว</strong><small>ตั้งค่าหมวดหมู่ เจ้าของเนื้อหา และรูปปกการ์ดข่าว</small></div><button type="button" onClick={() => setMetaOpen(false)} aria-label="ปิด"><X size={20}/></button></header>
         <div className="news-meta-modal-body">
           <div className="news-meta-grid">
-            <CategorySelect scope="posts" required showManageLink={false} value={categoryId} onChange={(id) => setCategoryId(id ?? "")}/>
+            <CategorySelect scope="posts" required showManageLink={false} selectId="news-form-category" error={categoryError} value={categoryId} onChange={(id) => { setCategoryId(id ?? ""); setCategoryError(""); }}/>
             <label><span>เจ้าของเนื้อหา</span><NativeSelect value={unitId ?? "hospital"} onChange={(event) => setUnitId(event.target.value === "hospital" ? null : event.target.value)}><option value="hospital">โรงพยาบาล</option>{units.filter((unit) => unit.id !== "hospital").map((unit) => <option key={unit.id} value={unit.id}>{unit.name}</option>)}</NativeSelect></label>
           </div>
           <div className="news-cover"><p className="news-cover-heading">รูปปกการ์ดข่าว</p><NewsCoverEditor post={{ coverFit, coverFocus, coverZoom }} cover={cover} onChange={(value) => { if (value.coverFit) setCoverFit(value.coverFit); if (value.coverFocus) setCoverFocus(value.coverFocus); if (value.coverZoom) setCoverZoom(value.coverZoom); }}/><div className="news-cover-actions"><button type="button" onClick={() => setPicker("cover")}>{cover ? "เปลี่ยนรูป" : "เลือกจากคลังสื่อ"}</button>{cover ? <button type="button" className="danger" onClick={() => setConfirmRemoveCover(true)}><Trash2 size={13}/> ลบรูป</button> : null}</div></div>
@@ -192,6 +237,13 @@ export function NewsFormEditor({ postId }: { postId: string | null }) {
     {confirmPublish ? <ConfirmDialog title="ยืนยันการเผยแพร่ข่าว" description={`“${title || "ข่าวใหม่"}” จะแสดงต่อผู้เข้าชมเว็บไซต์ทันที`} confirmLabel="เผยแพร่" pending={busy} onClose={() => setConfirmPublish(false)} onConfirm={() => { setConfirmPublish(false); void persist(true); }}/> : null}
     {confirmUnpublish ? <ConfirmDialog title="ยกเลิกเผยแพร่ข่าว?" description={`“${title}” จะไม่แสดงบนเว็บไซต์ การแก้ไขที่ยังไม่ได้บันทึกจะหายไป`} confirmLabel="ยกเลิกเผยแพร่" pending={busy} onClose={() => setConfirmUnpublish(false)} onConfirm={() => { setConfirmUnpublish(false); void postAction("unpublish"); }}/> : null}
     {confirmDiscardDraft ? <ConfirmDialog title="ยกเลิกร่างที่บันทึกไว้?" description="การแก้ไขที่ยังไม่ได้เผยแพร่ทั้งหมดจะถูกลบและคืนค่าเป็นฉบับที่เผยแพร่อยู่" confirmLabel="ยกเลิกร่าง" pending={busy} onClose={() => setConfirmDiscardDraft(false)} onConfirm={() => { setConfirmDiscardDraft(false); void postAction("discardDraft"); }}/> : null}
+    {pendingLeaveHref ? <ConfirmDialog title="ออกจากหน้าข่าวโดยไม่บันทึก?" description="การเปลี่ยนแปลงที่ยังไม่ได้บันทึกจะหายไป หากต้องการเก็บงานไว้ ให้ยกเลิกแล้วกดบันทึกก่อนออกจากหน้า" confirmLabel="ออกโดยไม่บันทึก" layerClassName="news-item-confirm-layer" onClose={() => setPendingLeaveHref(null)} onConfirm={() => {
+      const destination = new URL(pendingLeaveHref);
+      allowLeaveRef.current = true;
+      setPendingLeaveHref(null);
+      if (destination.origin === window.location.origin) router.push(`${destination.pathname}${destination.search}${destination.hash}`);
+      else window.location.assign(destination.href);
+    }}/> : null}
     <MediaPicker open={picker !== null} currentId={picker === "cover" ? coverMediaId : picker === "pdf" ? form.pdfMediaId : picker === "file" && replaceFileIndex !== null ? form.files[replaceFileIndex]?.mediaId ?? null : null} acceptKind={picker === "cover" ? "image" : picker === "pdf" ? "pdf" : "document"} onClose={() => { setPicker(null); setReplaceFileIndex(null); }} onSelect={(item) => { if (picker === "cover") setCoverMediaId(item.id); if (picker === "pdf") setForm((current) => ({ ...current, pdfMediaId: item.id })); if (picker === "file") setForm((current) => ({ ...current, files: replaceFileIndex === null ? [...current.files, { mediaId: item.id, label: item.name }] : current.files.map((file, index) => index === replaceFileIndex ? { mediaId: item.id, label: file.label || item.name } : file) })); setPicker(null); setReplaceFileIndex(null); }}/>
   </main>;
 }

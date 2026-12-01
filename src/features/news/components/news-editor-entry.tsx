@@ -16,6 +16,7 @@ export function NewsEditorEntry({ postId, initialMode = "form" }: { postId: stri
       .catch(() => { if (active) setMode("blocks"); });
     return () => { active = false; };
   }, [postId]);
-  if (mode === null) return <AdminContentLoading label="กำลังโหลดข่าว..." />;
-  return mode === "form" ? <NewsFormEditor postId={postId}/> : <NewsEditor postId={postId}/>;
+  const selectedMode = postId ? mode : initialMode;
+  if (selectedMode === null) return <AdminContentLoading label="กำลังโหลดข่าว..." />;
+  return selectedMode === "form" ? <NewsFormEditor key={postId ?? "new-form"} postId={postId}/> : <NewsEditor key={postId ?? "new-blocks"} postId={postId}/>;
 }

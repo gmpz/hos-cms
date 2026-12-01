@@ -25,6 +25,7 @@ import {
   ZoomOut,
 } from "lucide-react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type DragEvent } from "react";
 import { createPortal } from "react-dom";
 import { ActionToast } from "@/components/admin/action-toast";
@@ -76,6 +77,7 @@ function uploadValidationError(file: File): string | null {
 }
 
 export function MediaLibrary() {
+  const pathname = usePathname();
   const [items, setItems] = useState<DemoMediaItem[]>([]);
   const [summary, setSummary] = useState<MediaLibraryPage["summary"]>({ image: { count: 0, bytes: 0 }, document: { count: 0, bytes: 0 } });
   const [total, setTotal] = useState(0);
@@ -144,6 +146,16 @@ export function MediaLibrary() {
     window.addEventListener("focus", refresh);
     return () => window.removeEventListener("focus", refresh);
   }, []);
+
+  useEffect(() => {
+    if (pathname !== "/admin/media") return;
+    return () => {
+      setSelectedId(null);
+      setDeleteCandidate(null);
+      setBlockedDelete(null);
+      setDeleteError(null);
+    };
+  }, [pathname]);
 
   useEffect(() => {
     const queue = uploadTasksRef;
@@ -736,10 +748,9 @@ function MediaDrawer({
               />
             </label>
           ) : null}
-          <label>
-            <span>URL</span>
-            <div className="media-url">
-              <input readOnly value={mediaUrl} />
+          <div className="media-url-field">
+            <div className="media-url-heading">
+              <span>URL</span>
               <button
                 type="button"
                 className={copied ? "copied" : undefined}
@@ -747,11 +758,13 @@ function MediaDrawer({
                 aria-label={copied ? "คัดลอก URL แล้ว" : "คัดลอก URL"}
                 title={copied ? "คัดลอกแล้ว" : "คัดลอก URL"}
               >
-                {copied ? <Check size={16} /> : <Copy size={15} />}
+                {copied ? <Check size={14} /> : <Copy size={14} />}
+                {copied ? "คัดลอกแล้ว" : "คัดลอก URL"}
               </button>
               <span className="media-copy-status" role="status" aria-live="polite">{copied ? "คัดลอกแล้ว" : ""}</span>
             </div>
-          </label>
+            <div className="media-url"><input readOnly aria-label="URL ไฟล์" value={mediaUrl} /></div>
+          </div>
           {saveError ? <p className="media-drawer-save-error" role="alert">{saveError}</p> : null}
           <div className="media-drawer-actions">
             {editing ? <>
