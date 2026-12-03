@@ -1704,6 +1704,8 @@ function BannerSliderSettings({
                           <BannerImageFrameEditor
                             mediaId={slide.imageId}
                             source={slide}
+                            height={config.height}
+                            presentation={config.presentation}
                             focalPoint={slide.focalPoint}
                             zoom={slide.zoom ?? 100}
                             onChange={(value) => updateSlide(slide.id, value)}
@@ -1796,6 +1798,8 @@ function BannerSliderSettings({
 }
 function BannerImageFrameEditor({
   source,
+  height,
+  presentation,
   focalPoint,
   zoom,
   onChange,
@@ -1803,16 +1807,28 @@ function BannerImageFrameEditor({
 }: {
   mediaId: string | null;
   source: unknown;
+  height: BannerHeight;
+  presentation: BlockConfigMap["bannerSlider"]["presentation"];
   focalPoint: { x: number; y: number };
   zoom: number;
   onChange: (value: { focalPoint?: { x: number; y: number }; zoom?: number }) => void;
   onPick: () => void;
 }) {
   const media = displayMediaFor(source, "imageId");
+  const aspectRatio = {
+    auto: "16 / 9",
+    standard: "8 / 3",
+    slim: "32 / 7",
+    // Text banners grow beyond their 280px minimum to fit the title and description.
+    thin: presentation === "imageOnly" ? "48 / 7" : "4 / 1",
+    compact: "16 / 5",
+    tall: "32 / 15",
+  }[height];
+  const canDrag = presentation !== "imageOnly" || zoom > 100;
   const drag = useRef<{ id: number; x: number; y: number; focus: { x: number; y: number } } | null>(null);
   const clamp = (value: number) => Math.round(Math.max(0, Math.min(100, value)));
   function startDrag(event: PointerEvent<HTMLDivElement>) {
-    if (!media || event.button !== 0) return;
+    if (!media || !canDrag || event.button !== 0) return;
     event.preventDefault();
     event.currentTarget.setPointerCapture(event.pointerId);
     drag.current = { id: event.pointerId, x: event.clientX, y: event.clientY, focus: focalPoint };
@@ -1833,9 +1849,10 @@ function BannerImageFrameEditor({
     if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
   }
   return (
-    <div className={`banner-frame-editor ${media ? "has-image" : ""}`}>
+    <div className={`banner-frame-editor ${media && canDrag ? "has-image" : ""}`}>
       <div
         className="banner-frame-viewport"
+        style={{ aspectRatio }}
         onPointerDown={startDrag}
         onPointerMove={moveImage}
         onPointerUp={stopDrag}
@@ -1845,10 +1862,11 @@ function BannerImageFrameEditor({
         {media ? <span style={{
           ...mediaPreviewStyle(media),
           backgroundPosition: `${focalPoint.x}% ${focalPoint.y}%`,
+          backgroundSize: presentation === "imageOnly" ? "contain" : "cover",
           transform: `scale(${zoom / 100})`,
           transformOrigin: `${focalPoint.x}% ${focalPoint.y}%`,
         }} /> : <GalleryHorizontal size={28} />}
-        {media ? <i><Move size={14}/> ลากเพื่อเลื่อนรูป</i> : null}
+        {media && canDrag ? <i><Move size={14}/> ลากเพื่อเลื่อนรูป</i> : null}
       </div>
       <div className="banner-frame-file">
         <span title={media?.name}>{media?.name ?? "ยังไม่ได้เลือกรูปภาพ"}</span>
