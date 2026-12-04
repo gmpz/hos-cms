@@ -10,6 +10,9 @@ export interface ThemeTokens {
 }
 export interface SiteSettings {
   id: "site";
+  legacyVisitTotal: number;
+  legacyVisitCutoff: string;
+  legacyVisitNote: string;
   name: string;
   englishName: string;
   logoMediaId: EntityId | null;

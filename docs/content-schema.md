@@ -281,6 +281,16 @@ stored for these statistics. Admin activity and known bots are excluded. Old ses
 rows are removed after 90 days on subsequent visit writes; aggregate daily totals
 remain. The admin dashboard shows today's count and its retrieval timestamp.
 
+The singleton `cms_site_settings` stores `legacy_visit_total` (unsigned integer,
+default 0), `legacy_visit_cutoff` (nullable calendar date), and `legacy_visit_note`
+(up to 500 characters). Administrators set an absolute legacy baseline through site
+settings, with revision checks and an audit entry for changes. A positive baseline
+requires a valid cutoff date. Saving again replaces the baseline; it never increments
+it. Public cumulative totals add this baseline to the sum of daily visits. Daily,
+30-day, source and device reports continue to use only visits recorded by this app.
+The cutoff is provenance, not an automatic filter: imported totals must exclude
+overlapping periods. Settings/theme saves preserve all three fields.
+
 ## Folder boundaries
 
 src/features/<feature>/types.ts contains domain contracts.

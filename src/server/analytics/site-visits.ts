@@ -56,6 +56,11 @@ export async function todaySiteVisits() {
 
 export async function totalSiteVisits() {
   await connection();
-  const totals = await prisma.siteVisitDaily.aggregate({ _sum: { visits: true } });
-  return { visits: totals._sum.visits ?? 0, asOf: new Date().toISOString() };
+  const [totals, settings] = await Promise.all([
+    prisma.siteVisitDaily.aggregate({ _sum: { visits: true } }),
+    prisma.siteSettings.findUnique({ where: { id: 1 }, select: { legacyVisitTotal: true } }),
+  ]);
+  const currentVisits = totals._sum.visits ?? 0;
+  const legacyVisits = settings?.legacyVisitTotal ?? 0;
+  return { visits: currentVisits + legacyVisits, currentVisits, legacyVisits, asOf: new Date().toISOString() };
 }

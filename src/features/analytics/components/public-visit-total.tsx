@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type CSSProperties } from "react";
 
-type Summary = { visits: number; asOf: string };
+type Summary = { legacyVisits: number; visits: number; asOf: string };
 
 export function PublicVisitTotal() {
   const [summary, setSummary] = useState<Summary | null>(null);
@@ -19,7 +19,7 @@ export function PublicVisitTotal() {
           if (!data || typeof data !== "object" || !("visits" in data) || !("asOf" in data) ||
             typeof data.visits !== "number" || !Number.isSafeInteger(data.visits) || data.visits < 0 ||
             typeof data.asOf !== "string" || !Number.isFinite(Date.parse(data.asOf))) throw new Error("Invalid summary");
-          setSummary({ visits: data.visits, asOf: data.asOf });
+          setSummary({ visits: data.visits, asOf: data.asOf, legacyVisits: "legacyVisits" in data && typeof data.legacyVisits === "number" ? data.legacyVisits : 0 });
           setFailed(false);
         }).catch((error: unknown) => {
           if (error instanceof Error && error.name === "AbortError") return;

@@ -182,6 +182,16 @@ export function SiteProfileSettings() {
                 />
               </label>
             </div>
+            <div className="settings-social-fields legacy-visit-settings">
+              <h3>สถิติจากเว็บไซต์เดิม</h3>
+              <p id="legacy-visit-help">ยอดนี้จะบวกกับยอดสะสมเว็บใหม่ บันทึกซ้ำจะไม่บวกเพิ่ม และไม่รวมในรายงานรายวัน</p>
+              <div className="settings-form-grid">
+                <label><span>ยอดเข้าชมสะสมเว็บเก่า (ครั้ง)</span><input type="number" inputMode="numeric" min={0} max={4294967295} step={1} value={settings.legacyVisitTotal} aria-describedby="legacy-visit-help" onChange={(event) => update("legacyVisitTotal", event.target.value === "" ? 0 : Number(event.target.value))}/></label>
+                <label><span>วันที่ตัดยอดเว็บเก่า{settings.legacyVisitTotal > 0 ? " (จำเป็น)" : ""}</span><input type="date" min="1000-01-01" max="9999-12-31" required={settings.legacyVisitTotal > 0} value={settings.legacyVisitCutoff} onChange={(event) => update("legacyVisitCutoff", event.target.value)}/></label>
+              </div>
+              <label><span>ที่มาของยอด / หมายเหตุ</span><textarea rows={3} maxLength={500} value={settings.legacyVisitNote} placeholder="เช่น ยอดจากรายงานเว็บไซต์เดิม ณ วันย้ายระบบ" onChange={(event) => update("legacyVisitNote", event.target.value)}/></label>
+              <small>วันที่ตัดยอดใช้บันทึกที่มา ไม่ได้ตัดยอดเว็บใหม่อัตโนมัติ กรุณาใช้ยอดที่ไม่มีช่วงเวลาทับซ้อนกัน</small>
+            </div>
             <div className="settings-social-fields">
               <h3>ช่องทางโซเชียล</h3>
               <p>กรอกเฉพาะบัญชีทางการที่ต้องการแสดงในท้ายเว็บไซต์</p>

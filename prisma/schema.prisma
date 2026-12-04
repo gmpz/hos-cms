@@ -279,6 +279,9 @@ model Announcement {
 }
 
 model SiteSettings {
+  legacyVisitTotal Int @default(0) @map("legacy_visit_total") @db.UnsignedInt
+  legacyVisitCutoff DateTime? @map("legacy_visit_cutoff") @db.Date
+  legacyVisitNote String @default("") @map("legacy_visit_note") @db.VarChar(500)
   id          Int         @id @default(1)
   name        String      @db.VarChar(160)
   englishName String      @map("english_name") @db.VarChar(160)

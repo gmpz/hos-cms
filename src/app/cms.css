@@ -8937,3 +8937,6 @@ select:not([multiple]),
 .builder-page.preview-mode .gallery-slider-arrow.next{grid-column:4}
 .news-preview-frame.mobile .gallery-slider.has-no-overflow .gallery-slider-count,
 .builder-page.preview-mode .gallery-slider.has-no-overflow .gallery-slider-count{display:grid}
+
+/* Legacy visit baseline: scoped to the new settings and summary. */
+.legacy-visit-settings{min-width:0}.legacy-visit-settings .settings-form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.legacy-visit-settings input,.legacy-visit-settings textarea{min-width:0;max-width:100%;box-sizing:border-box}.legacy-visit-settings p,.legacy-visit-settings small{overflow-wrap:anywhere}.legacy-visit-summary h2{margin:0;font-size:18px}.legacy-visit-summary dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:16px 0 0}.legacy-visit-summary dl>div{min-width:0}.legacy-visit-summary dt{font-size:14px;color:var(--muted-foreground)}.legacy-visit-summary dd{margin:6px 0 0;font-size:24px;font-weight:600;overflow-wrap:anywhere}.legacy-visit-summary dd small{font-size:12px;font-weight:400}@media(max-width:700px){.legacy-visit-summary dl{grid-template-columns:minmax(0,1fr)}}@media(max-width:600px){.legacy-visit-settings .settings-form-grid{grid-template-columns:minmax(0,1fr)}}

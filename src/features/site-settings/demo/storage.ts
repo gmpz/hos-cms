@@ -4,6 +4,9 @@ export const siteSettingsChangedEvent = "hos-site-settings-change";
 
 export const defaultSiteSettings: SiteSettings = {
   id: "site",
+  legacyVisitTotal: 0,
+  legacyVisitCutoff: "",
+  legacyVisitNote: "",
   name: "โรงพยาบาลคลองหลวง",
   englishName: "Klong Luang Hospital",
   logoMediaId: null,
@@ -50,5 +53,5 @@ export async function saveSiteSettings(settings: SiteSettings): Promise<SiteSett
 function isSiteSettings(value: unknown): value is SiteSettings {
   if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
   const row = value as Record<string, unknown>;
-  return row.id === "site" && typeof row.name === "string" && typeof row.englishName === "string" && typeof row.logoFocusX === "number" && typeof row.logoFocusY === "number" && typeof row.logoZoom === "number" && typeof row.address === "string" && typeof row.mapUrl === "string" && typeof row.facebookUrl === "string" && typeof row.youtubeUrl === "string" && typeof row.lineUrl === "string" && typeof row.phone === "string" && typeof row.email === "string" && typeof row.revision === "number" && typeof row.theme === "object" && row.theme !== null;
+  return typeof row.legacyVisitTotal === "number" && Number.isInteger(row.legacyVisitTotal) && row.legacyVisitTotal >= 0 && typeof row.legacyVisitCutoff === "string" && typeof row.legacyVisitNote === "string" && row.id === "site" && typeof row.name === "string" && typeof row.englishName === "string" && typeof row.logoFocusX === "number" && typeof row.logoFocusY === "number" && typeof row.logoZoom === "number" && typeof row.address === "string" && typeof row.mapUrl === "string" && typeof row.facebookUrl === "string" && typeof row.youtubeUrl === "string" && typeof row.lineUrl === "string" && typeof row.phone === "string" && typeof row.email === "string" && typeof row.revision === "number" && typeof row.theme === "object" && row.theme !== null;
 }
