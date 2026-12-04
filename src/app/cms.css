@@ -4914,6 +4914,9 @@ a.public-document-row:hover { border-color:color-mix(in srgb,var(--primary) 35%,
 .login-intro small{display:block;color:var(--primary);font-size:12px;font-weight:600;line-height:1.5}
 .login-card-branded .login-intro h1{margin:5px 0 4px;color:var(--foreground);font-size:clamp(26px,6vw,30px);font-weight:600;line-height:1.35}
 .login-intro p{margin:0;color:color-mix(in srgb,var(--foreground) 70%,var(--login-surface));font-size:14px;line-height:1.6}
+.login-access-notice{display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:16px;padding:10px 12px;border:1px solid #fecaca;border-radius:9px;background:#fff1f2;color:#b4232e;text-align:center}
+.login-access-notice svg{flex:none;color:inherit}
+.login-access-notice p{margin:0;font-size:13px;font-weight:400;line-height:normal}
 .login-card-branded form{gap:16px;text-align:left}
 .login-card-branded label span{margin-bottom:7px;color:var(--foreground);font-size:14px;font-weight:500}
 .login-card-branded input{min-height:46px;padding:10px 13px;border:1px solid #ccd7db;border-radius:10px;background:#fff;color:#24323a;font-size:16px}

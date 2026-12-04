@@ -219,8 +219,8 @@ export function createBlock(type: BuilderKind, id: string): BuilderBlock {
         config: {
           items: [
             {
-              label: "บริการประชาชน",
-              target: { kind: "module", module: "services" },
+              label: "ข่าวสาร",
+              target: { kind: "module", module: "news" },
             },
             {
               label: "ติดต่อโรงพยาบาล",
@@ -242,10 +242,10 @@ export function createBlock(type: BuilderKind, id: string): BuilderBlock {
           items: [
             {
               id: createId(),
-              title: "บริการผู้ป่วยนอก",
-              description: "ข้อมูลขั้นตอนและเวลาการให้บริการ",
-              visual: { kind: "icon", icon: "stethoscope" },
-              target: { kind: "module", module: "services" },
+              title: "ข่าวสาร",
+              description: "ติดตามข่าวสารและประกาศของโรงพยาบาล",
+              visual: { kind: "icon", icon: "newspaper" },
+              target: { kind: "module", module: "news" },
             },
             {
               id: createId(),
@@ -277,7 +277,7 @@ export function createBlock(type: BuilderKind, id: string): BuilderBlock {
             {
               id: createId(), title: "บริการประชาชน", icon: "heart-pulse", accent: "primary",
               items: [
-                { id: createId(), label: "บริการออนไลน์", target: { kind: "module", module: "services" }, openInNewTab: false },
+                { id: createId(), label: "หน้าแรกโรงพยาบาล", target: { kind: "module", module: "home" }, openInNewTab: false },
                 { id: createId(), label: "ติดต่อโรงพยาบาล", target: { kind: "module", module: "contact" }, openInNewTab: false },
               ],
             },

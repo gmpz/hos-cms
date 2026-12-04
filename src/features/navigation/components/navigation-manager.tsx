@@ -46,9 +46,7 @@ type Editing = {
 };
 type DeleteCandidate = { id: string; parentId: string | null; label: string };
 
-const modules = selectableModuleRoutes.filter(
-  (route) => route.value !== "home",
-);
+const modules = selectableModuleRoutes;
 
 function id() {
   return `nav-${createId()}`;

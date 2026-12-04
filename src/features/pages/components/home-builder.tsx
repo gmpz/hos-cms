@@ -2727,10 +2727,10 @@ function LinkCardsSettings({
                   ...config.items,
                   {
                     id: createId(),
-                    title: "บริการใหม่",
+                    title: "หน้าแรก",
                     description: "",
-                    visual: { kind: "icon", icon: "stethoscope" },
-                    target: { kind: "module", module: "services" },
+                    visual: { kind: "icon", icon: "house" },
+                    target: { kind: "module", module: "home" },
                   },
                 ],
               })
