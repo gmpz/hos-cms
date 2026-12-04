@@ -26,6 +26,18 @@ import { NewsCoverEditor } from "../components/news-cover-editor";
 import { emptyNewsForm, type NewsFormPayload } from "./template";
 import { NewsFormRichText } from "./news-form-rich-text";
 
+// MySQL JSON may return object keys in a different order than the editor.
+// Keep array order significant, but compare object contents independently of key order.
+function statusSnapshot(value: unknown): string | undefined {
+  return JSON.stringify(value, (_key, entry: unknown) => {
+    if (entry && typeof entry === "object" && !Array.isArray(entry)) {
+      const record = entry as Record<string, unknown>;
+      return Object.fromEntries(Object.keys(record).sort().map((key) => [key, record[key]]));
+    }
+    return entry;
+  });
+}
+
 type Picker = "cover" | "pdf" | "file" | null;
 function DraftBadge({ status }: { status: string | null }) {
   return status ? <span className="news-form-draft-label"><FilePenLine size={13}/>{status}</span> : null;
@@ -103,6 +115,9 @@ export function NewsFormEditor({ postId }: { postId: string | null }) {
         editorMode: "form", formPayload: form, title, categoryId, unitId, coverMediaId, coverFit, coverFocus, coverZoom,
       } as DemoPost, publish);
       setPost(saved);
+      // Adopt the saved form just as loading the page does, without overwriting
+      // edits made while the request was in flight.
+      setForm((current) => current === form ? saved.formPayload as NewsFormPayload : current);
       if (!postId) { allowLeaveRef.current = true; router.replace(`/admin/posts/${saved.id}/edit`); }
       showGlobalToast({ id: createId(), title: publish ? "เผยแพร่ข่าวแล้ว" : "บันทึกร่างข่าวแล้ว", description: publish ? `“${saved.title}” แสดงบนเว็บไซต์เรียบร้อยแล้ว` : `บันทึก “${saved.title}” เป็นฉบับร่างแล้ว`, variant: "success" });
     } catch (cause) { showGlobalToast({ id: createId(), title: publish ? "เผยแพร่ไม่สำเร็จ" : "บันทึกไม่สำเร็จ", description: cause instanceof Error ? cause.message : "กรุณาลองใหม่อีกครั้ง", variant: "error" }); }
@@ -123,8 +138,8 @@ export function NewsFormEditor({ postId }: { postId: string | null }) {
     finally { setBusy(false); }
   }
   const initialCategoryId = readCategories("posts").find((item) => item.active && (item.name === "ข่าวประชาสัมพันธ์" || item.name === "ประชาสัมพันธ์"))?.id ?? "";
-  const newFormChanged = Boolean(title || formExcerpt(form.content) || coverMediaId || unitId || coverFit !== "cover" || coverZoom !== 100 || coverFocus.x !== 50 || coverFocus.y !== 50 || JSON.stringify({ ...form, content: null }) !== JSON.stringify({ ...emptyNewsForm(), content: null }) || categoryId && categoryId !== initialCategoryId);
-  const hasChanges = post ? JSON.stringify({ title, categoryId, unitId, coverMediaId, coverFit, coverFocus, coverZoom, form }) !== JSON.stringify({ title: post.title, categoryId: post.categoryId, unitId: post.unitId, coverMediaId: post.coverMediaId, coverFit: post.coverFit, coverFocus: post.coverFocus, coverZoom: post.coverZoom, form: post.formPayload }) : newFormChanged;
+  const newFormChanged = Boolean(title || formExcerpt(form.content) || coverMediaId || unitId || coverFit !== "cover" || coverZoom !== 100 || coverFocus.x !== 50 || coverFocus.y !== 50 || statusSnapshot({ ...form, content: null }) !== statusSnapshot({ ...emptyNewsForm(), content: null }) || categoryId && categoryId !== initialCategoryId);
+  const hasChanges = post ? statusSnapshot({ title, categoryId, unitId, coverMediaId, coverFit, coverFocus, coverZoom, form }) !== statusSnapshot({ title: post.title, categoryId: post.categoryId, unitId: post.unitId, coverMediaId: post.coverMediaId, coverFit: post.coverFit, coverFocus: post.coverFocus, coverZoom: post.coverZoom, form: post.formPayload }) : newFormChanged;
   useEffect(() => {
     if (loading || !hasChanges || busy) return;
     const beforeUnload = (event: BeforeUnloadEvent) => {
@@ -158,24 +173,26 @@ export function NewsFormEditor({ postId }: { postId: string | null }) {
   const ownerName = units.find((unit) => unit.id === unitId)?.name ?? "โรงพยาบาล";
   const hasSavedDraft = Boolean(post && (post.status === "draft" || post.hasUnpublishedChanges));
   const savedForm = post?.formPayload as NewsFormPayload | undefined;
-  const currentBlocks = formBlocks(form);
   function fieldStatus(current: unknown, saved: unknown, published: unknown): string | null {
-    if (JSON.stringify(current) !== JSON.stringify(saved)) return "ยังไม่บันทึก";
-    if (post?.status === "draft") return "บันทึกร่างแล้ว";
-    if (published !== undefined && JSON.stringify(current) !== JSON.stringify(published)) return "ร่างที่ยังไม่เผยแพร่";
+    if (statusSnapshot(current) !== statusSnapshot(saved)) return "ยังไม่บันทึก";
+    if (!post) return null;
+    if (post.status === "draft") return "บันทึกร่างแล้ว";
+    if (!post.hasUnpublishedChanges) return null;
+    if (published !== undefined && statusSnapshot(current) !== statusSnapshot(published)) return "ร่างที่ยังไม่เผยแพร่";
     return null;
   }
   function blockStatus(id: string, currentFields: unknown, savedFields: unknown): string | null {
-    if (JSON.stringify(currentFields) !== JSON.stringify(savedFields)) return "ยังไม่บันทึก";
+    if (statusSnapshot(currentFields) !== statusSnapshot(savedFields)) return "ยังไม่บันทึก";
     if (!post) return null;
-    const currentBlock = currentBlocks.find((block) => block.id === id);
-    const publishedBlock = post?.publishedBlocks?.find((block) => block.id === id);
-    if (!currentBlock) return publishedBlock ? "ร่างที่ยังไม่เผยแพร่" : null;
-    if (post?.status === "draft") return "บันทึกร่างแล้ว";
-    return JSON.stringify(currentBlock.config) !== JSON.stringify(publishedBlock?.config) ? "ร่างที่ยังไม่เผยแพร่" : null;
+    if (post.status === "published" && !post.hasUnpublishedChanges) return null;
+    const savedBlock = post.blocks.find((block) => block.id === id);
+    if (post.status === "draft") return savedBlock ? "บันทึกร่างแล้ว" : null;
+    const publishedBlock = post.publishedBlocks?.find((block) => block.id === id);
+    // Form sections have a fixed order; adding PDF must not mark attachments as edited.
+    return statusSnapshot(savedBlock) !== statusSnapshot(publishedBlock) ? "ร่างที่ยังไม่เผยแพร่" : null;
   }
   const titleStatus = fieldStatus(title, post?.title ?? "", post?.publishedDetails?.title);
-  const metaStatus = fieldStatus({ categoryId, unitId, coverMediaId, coverFit, coverFocus, coverZoom }, post ? { categoryId: post.categoryId, unitId: post.unitId, coverMediaId: post.coverMediaId, coverFit: post.coverFit, coverFocus: post.coverFocus, coverZoom: post.coverZoom } : { categoryId: "", unitId: null, coverMediaId: null, coverFit: "cover", coverFocus: { x: 50, y: 50 }, coverZoom: 100 }, post?.publishedDetails ? { categoryId: post.publishedDetails.categoryId, unitId: post.publishedDetails.unitId, coverMediaId: post.publishedDetails.coverMediaId, coverFit: post.publishedDetails.coverFit, coverFocus: post.publishedDetails.coverFocus, coverZoom: post.publishedDetails.coverZoom } : undefined);
+  const metaStatus = fieldStatus({ categoryId, unitId, coverMediaId, coverFit, coverFocus, coverZoom }, post ? { categoryId: post.categoryId, unitId: post.unitId, coverMediaId: post.coverMediaId, coverFit: post.coverFit, coverFocus: post.coverFocus, coverZoom: post.coverZoom } : { categoryId: initialCategoryId, unitId: null, coverMediaId: null, coverFit: "cover", coverFocus: { x: 50, y: 50 }, coverZoom: 100 }, post?.publishedDetails ? { categoryId: post.publishedDetails.categoryId, unitId: post.publishedDetails.unitId, coverMediaId: post.publishedDetails.coverMediaId, coverFit: post.publishedDetails.coverFit, coverFocus: post.publishedDetails.coverFocus, coverZoom: post.publishedDetails.coverZoom } : undefined);
   const contentStatus = blockStatus("form-content", form.content, savedForm?.content ?? emptyNewsForm().content);
   const videoStatus = blockStatus("form-video", [form.videoUrl, form.videoTitle ?? "", form.videoDescription ?? "", form.videoCaption ?? ""], [savedForm?.videoUrl ?? "", savedForm?.videoTitle ?? "", savedForm?.videoDescription ?? "", savedForm?.videoCaption ?? ""]);
   const pdfStatus = blockStatus("form-pdf", [form.pdfMediaId, form.pdfTitle ?? ""], [savedForm?.pdfMediaId ?? null, savedForm?.pdfTitle ?? ""]);
