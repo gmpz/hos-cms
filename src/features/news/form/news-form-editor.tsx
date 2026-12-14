@@ -21,7 +21,8 @@ import type { DemoPost } from "@/features/pages/demo/data";
 import { actOnPost, savePost } from "../demo/storage";
 import { BlockRenderer } from "@/features/pages/blocks/renderers/block-renderer";
 import { AdminContentLoading } from "@/components/admin/admin-content-loading";
-import { formBlocks, formExcerpt } from "./template";
+import { formBlocks } from "./template";
+import { hasNewsFormContent } from "./has-content";
 import { NewsCoverEditor } from "../components/news-cover-editor";
 import { emptyNewsForm, type NewsFormPayload } from "./template";
 import { NewsFormRichText } from "./news-form-rich-text";
@@ -138,7 +139,7 @@ export function NewsFormEditor({ postId }: { postId: string | null }) {
     finally { setBusy(false); }
   }
   const initialCategoryId = readCategories("posts").find((item) => item.active && (item.name === "ข่าวประชาสัมพันธ์" || item.name === "ประชาสัมพันธ์"))?.id ?? "";
-  const newFormChanged = Boolean(title || formExcerpt(form.content) || coverMediaId || unitId || coverFit !== "cover" || coverZoom !== 100 || coverFocus.x !== 50 || coverFocus.y !== 50 || statusSnapshot({ ...form, content: null }) !== statusSnapshot({ ...emptyNewsForm(), content: null }) || categoryId && categoryId !== initialCategoryId);
+  const newFormChanged = Boolean(title || hasNewsFormContent(form.content) || coverMediaId || unitId || coverFit !== "cover" || coverZoom !== 100 || coverFocus.x !== 50 || coverFocus.y !== 50 || statusSnapshot({ ...form, content: null }) !== statusSnapshot({ ...emptyNewsForm(), content: null }) || categoryId && categoryId !== initialCategoryId);
   const hasChanges = post ? statusSnapshot({ title, categoryId, unitId, coverMediaId, coverFit, coverFocus, coverZoom, form }) !== statusSnapshot({ title: post.title, categoryId: post.categoryId, unitId: post.unitId, coverMediaId: post.coverMediaId, coverFit: post.coverFit, coverFocus: post.coverFocus, coverZoom: post.coverZoom, form: post.formPayload }) : newFormChanged;
   useEffect(() => {
     if (loading || !hasChanges || busy) return;

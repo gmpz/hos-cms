@@ -25,7 +25,10 @@ cover media ID and timestamps are columns; ordered article blocks are JSON. New 
 use the fixed news form (`editor_mode = form`) or the existing freeform block editor
 (`blocks`). Existing posts default to `blocks`. Form posts retain a versioned
 `form_payload`; the server validates its limited rich text and media fields and
-generates ordered display blocks. The editor mode cannot change after the first save.
+generates ordered display blocks. The required form body accepts text, embedded images,
+or both; empty paragraphs alone are not content. Image-only bodies have an empty
+text excerpt. Separate gallery/attachment fields do not satisfy the body requirement.
+The editor mode cannot change after the first save.
 Public reads continue to render published blocks, and the post excerpt for form posts
 is derived from the beginning of the body. Cover display mode, focal point, and zoom
 have separate draft and published columns so card

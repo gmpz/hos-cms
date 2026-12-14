@@ -1,3 +1,4 @@
+import { hasNewsFormContent } from "@/features/news/form/has-content";
 import { validRichTextImageLinks } from "@/features/pages/blocks/rich-text-image-link";
 import "server-only";
 import { randomBytes, randomUUID } from "node:crypto";
@@ -96,7 +97,7 @@ function formPayload(value: unknown): NewsFormPayload {
   };
   if (value.content.type !== "doc" || !validNode(value.content))
     throw new PostInputError("รูปแบบเนื้อหาข่าวไม่ถูกต้อง");
-  if (!formExcerpt(value.content as NewsFormPayload["content"]))
+  if (!hasNewsFormContent(value.content as NewsFormPayload["content"]))
     throw new PostInputError("กรุณากรอกเนื้อหาข่าว");
   const validMedia = (item: unknown, key: "alt" | "label") => isRecord(item) && typeof item.mediaId === "string" && item.mediaId.length > 0 && item.mediaId.length <= 191 && typeof item[key] === "string" && item[key].length <= 300;
   if (!value.images.every((item) => validMedia(item, "alt")) || !value.files.every((item) => validMedia(item, "label")) ||
