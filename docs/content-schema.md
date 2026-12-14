@@ -324,3 +324,10 @@ losing concurrent failures. Administrator unlock is audited as `user.login.unloc
 it does not enable a disabled account, change passwords, or revoke sessions.
 The users table shows unexpired locks and exposes unlock through its existing
 confirmation dialog. Login responses continue using the generic error message.
+
+Rich-text image nodes support an optional `attrs.href` for internal pages, external
+HTTP(S) URLs, mailto/tel links, or `#media:<id>` PDF references. Missing/null links
+keep existing images unchanged. Page Builder and both news modes share this contract,
+editor and renderer; links are stored in existing JSON snapshots without a database
+migration. Server writes validate image URLs; public image links open in a new tab
+or use the existing PDF viewer for media references.

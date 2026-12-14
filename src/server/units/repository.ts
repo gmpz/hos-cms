@@ -1,3 +1,4 @@
+import { validRichTextImageLinks } from "@/features/pages/blocks/rich-text-image-link";
 import "server-only";
 import { PageAccessLevel, Prisma, UnitStatus, type Unit } from "@prisma/client";
 import type { DemoUnit, UnitPersonnel } from "@/features/units/demo/model";
@@ -339,6 +340,7 @@ export async function discardUnitDraft(id: string): Promise<DemoUnit> {
 }
 
 export async function saveUnit(input: unknown, publish: boolean): Promise<DemoUnit> {
+  if (!validRichTextImageLinks(input)) throw new UnitInputError("ลิงก์รูปภาพไม่ถูกต้อง");
   if (typeof input !== "object" || input === null || Array.isArray(input)) throw new UnitInputError("ข้อมูลกลุ่มงานไม่ถูกต้อง");
   const value = input as Record<string, unknown>;
   const id = value.id;

@@ -11,7 +11,8 @@ import { Extension } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
 import { TaskItem, TaskList } from "@tiptap/extension-list";
 import Highlight from "@tiptap/extension-highlight";
-import Image from "@tiptap/extension-image";
+import { LinkedImage } from "./linked-image";
+import { safeImageHref } from "../rich-text-image-link";
 import { TableKit } from "@tiptap/extension-table";
 import { NodeSelection, TextSelection } from "@tiptap/pm/state";
 import TextAlign from "@tiptap/extension-text-align";
@@ -36,6 +37,11 @@ type InternalLinkOption = {
 const systemLinks: InternalLinkOption[] = selectableModuleRoutes.map(({ label, href }) => ({
   group: "ส่วนหลักของเว็บไซต์", label, href,
 }));
+
+function removeLink(editor: Editor) {
+  if (editor.isActive("image")) editor.chain().focus().updateAttributes("image", { href: null }).run();
+  else editor.chain().focus().unsetLink().run();
+}
 
 const ParagraphIndent = Extension.create({
   name: "paragraphIndent",
@@ -110,7 +116,7 @@ export function RichTextEditor({ value, onChange, compact = false, announcementS
       TaskList,
       TaskItem.configure({ nested: true }),
       Highlight.configure({ multicolor: true }),
-      Image.configure({ allowBase64: false }),
+      LinkedImage.configure({ allowBase64: false }),
       TableKit.configure({ table: { resizable: true, handleWidth: 10 } }),
       TextAlign.configure({ types: ["heading", "paragraph"] }),
     ],
@@ -126,7 +132,7 @@ export function RichTextEditor({ value, onChange, compact = false, announcementS
   if (!editor) return <RichTextLoading/>;
 
   function openLinkEditor() {
-    const current = editor?.getAttributes("link").href as string | undefined;
+    const current = editor?.getAttributes(editor.isActive("image") ? "image" : "link").href as string | undefined;
     const options = readInternalLinks();
     const linkedMediaId = current?.startsWith("#media:")
       ? current.slice("#media:".length)
@@ -160,11 +166,12 @@ export function RichTextEditor({ value, onChange, compact = false, announcementS
       return;
     }
     const href = normalizeHref(input);
-    if (input.trim() && href === null) {
+    if (input.trim() && (href === null || (editor?.isActive("image") && !safeImageHref(href)))) {
       setLinkError("กรุณากรอกลิงก์ที่ถูกต้อง");
       return;
     }
-    if (href === "") editor?.chain().focus().extendMarkRange("link").unsetLink().run();
+    if (editor?.isActive("image")) editor.chain().focus().updateAttributes("image", { href: href || null }).run();
+    else if (href === "") editor?.chain().focus().extendMarkRange("link").unsetLink().run();
     else if (href) editor?.chain().focus().extendMarkRange("link").setLink({ href }).run();
     setLinkOpen(false);
   }
@@ -301,7 +308,7 @@ function menuBarStateSelector({ editor }: EditorStateSnapshot<Editor>) {
     canToggleHeaderColumn: hasExtension("table") && editor.can().toggleHeaderColumn(),
     canToggleHeaderCell: hasExtension("table") && editor.can().toggleHeaderCell(),
     canMergeOrSplit: hasExtension("table") && editor.can().mergeOrSplit(),
-    isLink: editor.isActive("link"),
+    isLink: editor.isActive("image") ? Boolean(editor.getAttributes("image").href) : editor.isActive("link"),
     textAlign: (["center", "right", "justify"].find((align) => editor.isActive({ textAlign: align })) ?? "left") as "left" | "center" | "right" | "justify",
     paragraph,
     indent: Number(editor.getAttributes("paragraph").indent ?? 0),
@@ -350,7 +357,7 @@ function MenuBar({ editor, linkOpen, onOpenLink, onOpenImage, compact = false, a
     <Tool label="รายการลำดับเลข" active={state.isOrderedList} onClick={() => editor.chain().focus().toggleOrderedList().run()}><ListOrdered /></Tool>
     <i aria-hidden="true" />
     <Tool label="เพิ่มหรือแก้ไขลิงก์" active={state.isLink || linkOpen} onClick={onOpenLink}><Link2 /></Tool>
-    <Tool label="นำลิงก์ออก" disabled={!state.isLink} onClick={() => editor.chain().focus().unsetLink().run()}><Unlink /></Tool>
+    <Tool label="นำลิงก์ออก" disabled={!state.isLink} onClick={() => removeLink(editor)}><Unlink /></Tool>
   </div>;
   if (compact) return <div className="tiptap-toolbar" role="toolbar" aria-label="เครื่องมือจัดรูปแบบเนื้อหาแบบย่อ" tabIndex={0}>
     <ToolbarMenu label="รูปแบบข้อความ" icon={<span className="tiptap-format-label">{state.headingLevel ? `หัวข้อ H${state.headingLevel}` : "ข้อความปกติ"}</span>} className="text-format-menu">
@@ -365,7 +372,7 @@ function MenuBar({ editor, linkOpen, onOpenLink, onOpenImage, compact = false, a
       <MenuTool label="รายการลำดับเลข" active={state.isOrderedList} onClick={() => editor.chain().focus().toggleOrderedList().run()}><ListOrdered /></MenuTool>
     </ToolbarMenu>
     <Tool label="เพิ่มหรือแก้ไขลิงก์" active={state.isLink || linkOpen} onClick={onOpenLink}><Link2 /></Tool>
-    <Tool label="นำลิงก์ออก" disabled={!state.isLink} onClick={() => editor.chain().focus().unsetLink().run()}><Unlink /></Tool>
+    <Tool label="นำลิงก์ออก" disabled={!state.isLink} onClick={() => removeLink(editor)}><Unlink /></Tool>
   </div>;
   return <div className="tiptap-toolbar" role="toolbar" aria-label="เครื่องมือจัดรูปแบบข้อความ เลื่อนแนวนอนเพื่อดูเครื่องมือเพิ่มเติม" tabIndex={0}>
     <Tool label="ย้อนกลับ" disabled={!state.canUndo} onClick={() => editor.chain().focus().undo().run()}><Undo2 /></Tool>
@@ -400,7 +407,7 @@ function MenuBar({ editor, linkOpen, onOpenLink, onOpenImage, compact = false, a
     <Tool label="เพิ่มย่อหน้า" disabled={!state.paragraph || state.indent >= 3} onClick={() => editor.chain().focus().updateAttributes("paragraph", { indent: Math.min(3, state.indent + 1) }).run()}><IndentIncrease /></Tool>
     <i aria-hidden="true" />
     <Tool label="เพิ่มหรือแก้ไขลิงก์" active={state.isLink || linkOpen} onClick={onOpenLink}><Link2 /></Tool>
-    <Tool label="นำลิงก์ออก" disabled={!state.isLink} onClick={() => editor.chain().focus().unsetLink().run()}><Unlink /></Tool>
+    <Tool label="นำลิงก์ออก" disabled={!state.isLink} onClick={() => removeLink(editor)}><Unlink /></Tool>
     <Tool label="แทรกรูปภาพจากคลังสื่อ" onClick={onOpenImage}><ImagePlus /></Tool>
     <i aria-hidden="true" />
     <ToolbarMenu label="การจัดแนว" icon={alignIcon}>

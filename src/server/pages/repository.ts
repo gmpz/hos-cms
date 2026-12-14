@@ -1,3 +1,4 @@
+import { validRichTextImageLinks } from "@/features/pages/blocks/rich-text-image-link";
 import "server-only";
 import { randomUUID } from "node:crypto";
 import { CmsPageStatus, PageAccessLevel, Prisma, type CmsPage } from "@prisma/client";
@@ -197,6 +198,7 @@ export async function createCmsPage(name: unknown, path: unknown, actorId: strin
 }
 
 export async function saveCmsPageDocument(id: string, input: unknown, publish: boolean, accessLevel: unknown, accessGrants: unknown, revision: unknown, actorId: string): Promise<CmsPage> {
+  if (!validRichTextImageLinks(input)) throw new CmsPageError("ลิงก์รูปภาพไม่ถูกต้อง");
   if (!isDemoPage(input) || input.id !== id || !validName(input.title)) throw new CmsPageError("ข้อมูลหน้าเว็บไซต์ไม่ถูกต้อง");
   if (accessLevel !== "PUBLIC" && accessLevel !== "AUTHENTICATED" && accessLevel !== "CUSTOM") throw new CmsPageError("สิทธิ์การเข้าถึงไม่ถูกต้อง");
   const grants = accessLevel === "CUSTOM" ? parseAccessGrants(accessGrants) : emptyAccessGrants();

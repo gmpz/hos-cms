@@ -1,3 +1,4 @@
+import { safeImageHref } from "../rich-text-image-link";
 import { PublicImageLoading } from "@/components/public/public-image-loading";
 import type { JSONContent } from "@tiptap/react";
 import type { ReactNode } from "react";
@@ -69,7 +70,13 @@ function Node({ node }: { node: JSONContent }): ReactNode {
     const src = safeImageSrc(node.attrs?.src);
     if (!src) return null;
     // eslint-disable-next-line @next/next/no-img-element
-    return <span className="rich-text-image-frame"><img src={src} alt={typeof node.attrs?.alt === "string" ? node.attrs.alt : ""} title={typeof node.attrs?.title === "string" ? node.attrs.title : undefined} /><PublicImageLoading src={src}/></span>;
+    const image = <img src={src} alt={typeof node.attrs?.alt === "string" ? node.attrs.alt : ""} title={typeof node.attrs?.title === "string" ? node.attrs.title : undefined} />;
+    const href = safeImageHref(node.attrs?.href);
+    const media = href ? linkedMedia(node.attrs) : null;
+    const linkedImage = !href ? image : media
+      ? <DocumentFileLink media={media} className="rich-text-image-link">{image}</DocumentFileLink>
+      : <a className="rich-text-image-link" href={href} target="_blank" rel="noopener noreferrer">{image}</a>;
+    return <span className="rich-text-image-frame">{linkedImage}<PublicImageLoading src={src}/></span>;
   }
   return children ?? null;
 }

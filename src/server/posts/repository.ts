@@ -1,3 +1,4 @@
+import { validRichTextImageLinks } from "@/features/pages/blocks/rich-text-image-link";
 import "server-only";
 import { randomBytes, randomUUID } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
@@ -45,6 +46,7 @@ function text(value: unknown, label: string, maxLength: number, required = false
 }
 
 function articleBlocks(value: unknown): ArticleBlock[] {
+  if (!validRichTextImageLinks(value)) throw new PostInputError("ลิงก์รูปภาพไม่ถูกต้อง");
   if (!Array.isArray(value) || value.length > 100 || JSON.stringify(value).length > 500_000)
     throw new PostInputError("จำนวนหรือขนาด Block ไม่ถูกต้อง");
   const ids = new Set<string>();
@@ -62,6 +64,7 @@ function articleBlocks(value: unknown): ArticleBlock[] {
 }
 
 function formPayload(value: unknown): NewsFormPayload {
+  if (!validRichTextImageLinks(value)) throw new PostInputError("ลิงก์รูปภาพไม่ถูกต้อง");
   if (!isRecord(value) || value.version !== 1 || !isRecord(value.content) ||
     !Array.isArray(value.images) || !Array.isArray(value.files) ||
     typeof value.videoUrl !== "string" ||

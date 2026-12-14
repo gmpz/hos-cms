@@ -9,7 +9,6 @@ import {
   EyeOff,
   FileText,
   Globe2,
-  MoreHorizontal,
   Pencil,
   Plus,
   RotateCcw,
@@ -21,7 +20,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { EmptyState } from "@/components/ui/empty-state";
 import { AdminContentLoading } from "@/components/admin/admin-content-loading";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { listenForDropdownDismissal } from "@/components/ui/dropdown-scroll";
+import { PageActionsMenu } from "./page-actions-menu";
 import { StatusBadge } from "@/components/ui/status-badge";
 import type { DemoPageStatus, DemoPageSummary } from "../demo/pages";
 import {
@@ -75,25 +74,6 @@ export function PagesManager() {
     setCurrentPage(1);
   }
 
-  useEffect(() => {
-    if (openMenu === null) return;
-    const closeOutside = (event: PointerEvent) => {
-      const target = event.target;
-      if (target instanceof Element && target.closest("[data-page-row-menu]"))
-        return;
-      setOpenMenu(null);
-    };
-    const stopDismissal = listenForDropdownDismissal(
-      () => document.querySelector(".page-row-menu"),
-      (target) => target instanceof Element && Boolean(target.closest("[data-page-row-menu]")),
-      () => setOpenMenu(null),
-    );
-    document.addEventListener("pointerdown", closeOutside);
-    return () => {
-      document.removeEventListener("pointerdown", closeOutside);
-      stopDismissal();
-    };
-  }, [openMenu]);
   useEffect(() => {
     const timer = window.setTimeout(() => setDebouncedSearch(search.trim()), 300);
     return () => window.clearTimeout(timer);
@@ -315,7 +295,7 @@ export function PagesManager() {
                         </div>
                       </td>
                       <td>
-                        <code>/{page.path}</code>
+                        <code className="page-path-value" title={`/${page.path}`}>/{page.path}</code>
                       </td>
                       <td>
                         {filter === "trash" ? (
@@ -372,65 +352,53 @@ export function PagesManager() {
                               >
                                 <Eye size={16} />
                               </Link>
-                              <div data-page-row-menu>
-                                <button
-                                  type="button"
-                                  title="ตัวเลือกเพิ่มเติม"
-                                  aria-label={`ตัวเลือก ${page.name}`}
-                                  onClick={() =>
-                                    setOpenMenu(
-                                      openMenu === page.id ? null : page.id,
-                                    )
-                                  }
-                                >
-                                  <MoreHorizontal size={16} />
-                                </button>
-                                {openMenu === page.id ? (
-                                  <div className="page-row-menu">
-                                    {!page.locked ? (
-                                      <button
-                                        onClick={() => {
-                                          setEditing(page);
-                                          setOpenMenu(null);
-                                        }}
-                                      >
-                                        <Pencil size={14} />
-                                        แก้ชื่อและ Slug
-                                      </button>
-                                    ) : null}
-                                    <button onClick={() => duplicate(page)}>
-                                      <Copy size={14} />
-                                      ทำสำเนา
-                                    </button>
-                                    {page.status === "published" &&
-                                    !page.locked ? (
-                                      <button
-                                        onClick={() => unpublish(page.id)}
-                                      >
-                                        <EyeOff size={14} />
-                                        ยกเลิกเผยแพร่
-                                      </button>
-                                    ) : null}
-                                    {!page.locked ? (
-                                      <button
-                                        className="danger"
-                                        onClick={() => {
-                                          setPendingAction({
-                                            action: "delete",
-                                            page,
-                                          });
-                                          setOpenMenu(null);
-                                        }}
-                                      >
-                                        <Trash2 size={14} />
-                                        ย้ายไปถังขยะ
-                                      </button>
-                                    ) : (
-                                      <small>หน้าแรกไม่สามารถลบได้</small>
-                                    )}
-                                  </div>
+                              <PageActionsMenu
+                                label={page.name}
+                                open={openMenu === page.id}
+                                onOpenChange={(open) => setOpenMenu(open ? page.id : null)}
+                              >
+                                {!page.locked ? (
+                                  <button
+                                    onClick={() => {
+                                      setEditing(page);
+                                      setOpenMenu(null);
+                                    }}
+                                  >
+                                    <Pencil size={14} />
+                                    แก้ชื่อและ Slug
+                                  </button>
                                 ) : null}
-                              </div>
+                                <button onClick={() => duplicate(page)}>
+                                  <Copy size={14} />
+                                  ทำสำเนา
+                                </button>
+                                {page.status === "published" &&
+                                !page.locked ? (
+                                  <button
+                                    onClick={() => unpublish(page.id)}
+                                  >
+                                    <EyeOff size={14} />
+                                    ยกเลิกเผยแพร่
+                                  </button>
+                                ) : null}
+                                {!page.locked ? (
+                                  <button
+                                    className="danger"
+                                    onClick={() => {
+                                      setPendingAction({
+                                        action: "delete",
+                                        page,
+                                      });
+                                      setOpenMenu(null);
+                                    }}
+                                  >
+                                    <Trash2 size={14} />
+                                    ย้ายไปถังขยะ
+                                  </button>
+                                ) : (
+                                  <small>หน้าแรกไม่สามารถลบได้</small>
+                                )}
+                              </PageActionsMenu>
                             </>
                           )}
                         </div>
@@ -473,6 +441,8 @@ export function PagesManager() {
       ) : null}
       {pendingAction ? (
         <ConfirmDialog
+          key={`${pendingAction.page.id}:${pendingAction.action}`}
+          requireCode={pendingAction.action === "purge"}
           title={
             pendingAction.action === "unpublish"
               ? "ยกเลิกเผยแพร่หน้าเว็บไซต์?"

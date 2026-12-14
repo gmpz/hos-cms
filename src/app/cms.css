@@ -7207,9 +7207,9 @@ select:not([multiple]),
 }
 .pages-table-scroll .page-actions>.page-purge-button:hover,
 .pages-table-scroll .page-actions>.page-purge-button:focus-visible {
-  border-color:color-mix(in srgb,var(--destructive) 35%,var(--border));
-  background:#fff1f2;
-  color:var(--destructive);
+  border-color:color-mix(in srgb,var(--primary) 35%,var(--border));
+  background:#eef6f5;
+  color:var(--primary);
 }
 
 /*
@@ -8940,3 +8940,43 @@ select:not([multiple]),
 
 /* Legacy visit baseline: scoped to the new settings and summary. */
 .legacy-visit-settings{min-width:0}.legacy-visit-settings .settings-form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.legacy-visit-settings input,.legacy-visit-settings textarea{min-width:0;max-width:100%;box-sizing:border-box}.legacy-visit-settings p,.legacy-visit-settings small{overflow-wrap:anywhere}.legacy-visit-summary h2{margin:0;font-size:18px}.legacy-visit-summary dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:16px 0 0}.legacy-visit-summary dl>div{min-width:0}.legacy-visit-summary dt{font-size:14px;color:var(--muted-foreground)}.legacy-visit-summary dd{margin:6px 0 0;font-size:24px;font-weight:600;overflow-wrap:anywhere}.legacy-visit-summary dd small{font-size:12px;font-weight:400}@media(max-width:700px){.legacy-visit-summary dl{grid-template-columns:minmax(0,1fr)}}@media(max-width:600px){.legacy-visit-settings .settings-form-grid{grid-template-columns:minmax(0,1fr)}}
+
+/* Page row actions escape the table's horizontal-scroll clipping boundary. */
+.page-actions-menu{position:fixed;z-index:90;display:grid;width:205px;max-width:calc(100vw - 16px);box-sizing:border-box;overflow-y:auto;overscroll-behavior:contain;padding:6px;border:1px solid var(--border);border-radius:11px;background:#fff;box-shadow:0 14px 36px #102a3a26}
+.page-actions-menu button{display:flex;align-items:center;gap:10px;width:100%;min-height:40px;padding:8px 12px;border:0;border-radius:7px;background:transparent;color:var(--foreground);font-size:14px;font-weight:400;text-align:left;white-space:nowrap;cursor:pointer}
+.page-actions-menu button:hover,.page-actions-menu button:focus-visible{background:var(--muted)}
+.page-actions-menu button.danger{color:var(--destructive)}
+.page-actions-menu small{padding:8px 12px;color:var(--muted-foreground);font-size:12px}
+@media(max-width:760px){.page-actions-menu button{min-height:44px}}
+
+/* Long page paths must not determine grid tracks or overlap adjacent cells. */
+.page-dialog-layer{grid-template-columns:minmax(0,1fr)}
+.page-metadata-dialog{box-sizing:border-box;min-width:0;max-width:100%}
+.page-dialog-body{grid-template-columns:minmax(0,1fr);min-width:0}
+.page-dialog-body>label{min-width:0;grid-template-columns:minmax(0,1fr)}
+.page-dialog-body input{box-sizing:border-box;min-width:0;max-width:100%}
+.page-slug-input{min-width:0;max-width:100%}
+.page-slug-input>span{flex-shrink:0}
+.page-slug-input>input{flex:1;width:0;min-width:0}
+.page-url-preview{min-width:0}
+.page-url-preview>span{flex:1;min-width:0}
+.page-url-preview strong{white-space:normal;overflow-wrap:anywhere}
+.pages-table-scroll table{table-layout:fixed}
+.pages-table-scroll th:nth-child(1){width:30%}
+.pages-table-scroll th:nth-child(2){width:26%}
+.pages-table-scroll th:nth-child(3){width:14%}
+.pages-table-scroll th:nth-child(4){width:15%}
+.pages-table-scroll th:nth-child(5){width:15%}
+.pages-table-scroll .page-name{min-width:0}
+.pages-table-scroll .page-name>div{min-width:0}
+.pages-table-scroll .page-name strong,.pages-table-scroll .page-path-value{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pages-table-scroll .page-path-value{box-sizing:border-box}
+
+/* Only the artwork is clickable; centering space and loading frame stay outside the link. */
+.rich-text-content .rich-text-image-link{display:block;width:fit-content;max-width:100%;margin:0 auto;padding:0;line-height:0}
+.rich-text-content .rich-text-image-link>img{margin:0}
+
+/* Permanent deletion uses a red icon in the Pages trash tab. */
+.pages-table-scroll .page-actions>.page-purge-button>svg{color:var(--destructive)}
+
+.pages-table-scroll .page-actions>.page-purge-button:is(:hover,:focus-visible)>svg{color:var(--primary)}
